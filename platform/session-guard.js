@@ -21,7 +21,7 @@
       goToAuth('auth-client-unavailable');
       return false;
     }
-    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || cfg.supabaseUrl.includes('YOUR-PROJECT') || cfg.supabaseAnonKey.includes('YOUR_SUPABASE')) {
       goToAuth('auth-not-configured');
       return false;
     }
@@ -43,7 +43,8 @@
 
     const initial = await client.auth.getSession();
     if (initial.error || !initial.data.session) {
-      goToAuth('session-required');
+      await client.auth.signOut({ scope: 'local' }).catch(() => {});
+      goToAuth(initial.error ? 'session-expired' : 'session-required');
       return false;
     }
 

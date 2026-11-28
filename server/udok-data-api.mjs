@@ -95,7 +95,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(origin && allowedOrigins.has(origin) ? 204 : 403); return res.end(); }
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, service: 'udoka-data-api', configured: configReady() });
-  if (!configReady()) return json(res, 503, { error: 'Backend is not configured. Set the required Supabase environment variables.' });
+  if (!configReady()) return json(res, 503, { error: 'Backend is not configured. Set SUPABASE_URL, SUPABASE_ANON_KEY, and FRONTEND_ORIGIN.' });
   try {
     if (url.pathname === '/api/me' && req.method === 'GET') {
       const user = await authenticate(req);

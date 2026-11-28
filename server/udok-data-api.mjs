@@ -33,7 +33,7 @@ function readJson(req) {
     req.on('error', reject);
   });
 }
-function configReady() { return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY); }
+function configReady() { return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && allowedOrigins.size); }
 function bearer(req) {
   const value = req.headers.authorization || '';
   const match = /^Bearer\s+(.+)$/i.exec(value);

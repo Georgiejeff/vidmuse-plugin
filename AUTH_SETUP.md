@@ -53,7 +53,7 @@ Set these Render environment variables:
 
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` — private server secret; used only for the admin overview after the caller is authenticated and confirmed as an admin.
+- `SUPABASE_SERVICE_ROLE_KEY` — optional private server secret; required only if you enable the admin overview. It is used only after the caller is authenticated and confirmed as an admin.
 - `FRONTEND_ORIGIN` — exact frontend origin, for example `https://YOUR-FRONTEND-HOST`.
 
 Normal profile, project, and job reads/writes use the user's bearer token plus the anon key, so Supabase RLS policies apply. The API also filters records by the authenticated user ID. The service-role key bypasses RLS by design and must never be used for ordinary user operations or exposed to the browser.
@@ -109,7 +109,7 @@ Never expose a browser action that lets a user set their own `is_admin` value.
 
 - Supply the real Supabase URL and public anon key in `platform/udoks-config.js`.
 - Run the SQL schema in the intended Supabase project.
-- Set the private Render environment variables for both services.
+- Set the private Render environment variables for both services. The data API's service-role key is only needed if the admin overview is enabled.
 - Set `FRONTEND_ORIGIN` to the actual deployed frontend origin and set the two public API URLs in the browser config.
 - Configure Supabase email delivery and redirect allow-list.
 - Register the owner account and grant admin access with the SQL above if the admin dashboard is required.

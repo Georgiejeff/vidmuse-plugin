@@ -10,7 +10,7 @@
   const accountNotice = (message, type='') => {
     const el = $('accountNotice'); el.textContent = message; el.className = 'notice' + (type ? ' ' + type : ''); el.style.display = 'block';
   };
-  const setBusy = value => { busy=value; $('submit').disabled=value; $('submit').textContent=value?'Please wait…':(mode==='signup'?'Create account':mode==='recovery'?'Send reset link':'Sign in'); };
+  const setBusy = value => { busy=value; $('submit').disabled=value; $('submit').textContent=value?'Please wait…':(mode==='signup'?'Create account':mode==='recovery'?(recoverySession?'Update password':'Send reset link'):'Sign in'); };
   const validConfig = () => {
     if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || cfg.supabaseUrl.includes('YOUR-PROJECT')) {
       notice('Account service is not configured yet. Add your Supabase project URL and public anon key to platform/udoks-config.js. Do not add a service-role key here.', 'error');

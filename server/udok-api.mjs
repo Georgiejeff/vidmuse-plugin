@@ -8,7 +8,10 @@ import http from 'node:http';
 const PORT = Number(process.env.PORT || 8787);
 const API_KEY = process.env.ANTHROPIC_API_KEY;
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6';
-const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'https://react-starter-studio.onrender.com';
+const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || '';
+const allowedOrigins = new Set(FRONTEND_ORIGIN.split(',').map(value => value.trim()).filter(Boolean));
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 const SYSTEM_PROMPT = `You are Udok, the creative companion inside the UDOKS Animation Platform for UD🏀KA / YSL ENT.
 Be calm, practical, encouraging, honest, and concise. Help with cinematic animation, shot planning, image-to-video prompts, music-video storyboards, character continuity, editing workflows, creative tools, and debugging.
 For animation requests, prefer a continuous sequence with clear geography, motivated camera movement, explicit actions, and consistent identity/wardrobe. Structure useful briefs with: concept, aspect ratio, duration, shot sequence, camera, lighting, continuity notes, sound, and final frame.
@@ -37,41 +40,51 @@ function readBody(req, maxBytes = 1_000_000) {
   });
 }
 const hits = new Map();
-function rateLimited(req) {
-  const key = req.socket.remoteAddress || 'unknown';
+function rateLimited(req, userId) {
+  const key = (req.socket.remoteAddress || 'unknown') + ':' + userId;
   const now = Date.now();
   const prior = hits.get(key) || [];
   const recent = prior.filter(t => now - t < 60_000);
   recent.push(now); hits.set(key, recent);
   return recent.length > 20;
 }
+async function authenticate(req) {
+  const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || '');
+  if (!match?.[1]) throw Object.assign(new Error('Sign in to use the UDOKS companion.'), { status: 401 });
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw Object.assign(new Error('Companion authentication is not configured.'), { status: 503 });
+  const response = await fetch(SUPABASE_URL + '/auth/v1/user', {
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + match[1], Accept: 'application/json' }
+  });
+  if (!response.ok) throw Object.assign(new Error('Your session is invalid or expired. Sign in again.'), { status: 401 });
+  const user = await response.json().catch(() => null);
+  if (!user?.id) throw Object.assign(new Error('Your session is invalid or expired. Sign in again.'), { status: 401 });
+  return { id: user.id };
+}
 const server = http.createServer(async (req, res) => {
-  // Allow browser access only from the configured frontend origin.
-  // CORS is not authentication; add user auth/stronger abuse controls before broad public use.
+  // CORS is an origin boundary only; every chat request also validates a Supabase access token.
   const origin = req.headers.origin;
-  if (origin && origin !== FRONTEND_ORIGIN) {
-    return sendJson(res, 403, { error: 'Origin not allowed.' });
-  }
-  if (origin === FRONTEND_ORIGIN) {
-    res.setHeader('Access-Control-Allow-Origin', FRONTEND_ORIGIN);
+  if (origin && !allowedOrigins.has(origin)) return sendJson(res, 403, { error: 'Origin not allowed.' });
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
   }
   if (req.method === 'OPTIONS') {
-    if (origin !== FRONTEND_ORIGIN) {
-      return sendJson(res, 403, { error: 'Origin not allowed.' });
-    }
+    if (!origin || !allowedOrigins.has(origin)) return sendJson(res, 403, { error: 'Origin not allowed.' });
     res.writeHead(204);
     return res.end();
   }
 
-  if (req.method === 'GET' && req.url === '/api/health') return sendJson(res, 200, { ok: true, service: 'udok-companion' });
+  if (req.method === 'GET' && req.url === '/api/health') return sendJson(res, 200, { ok: true, service: 'udok-companion', configured: Boolean(API_KEY && SUPABASE_URL && SUPABASE_ANON_KEY && allowedOrigins.size) });
   if (req.method !== 'POST' || req.url !== '/api/udok/chat') {
     res.writeHead(404, { 'content-type': 'application/json; charset=utf-8' });
     return res.end(JSON.stringify({ error: 'Not found.' }));
   }
-  if (rateLimited(req)) return sendJson(res, 429, { error: 'Too many requests. Wait a minute and try again.' });
+  let user;
+  try { user = await authenticate(req); }
+  catch (error) { return sendJson(res, error.status || 401, { error: error.status === 503 ? error.message : 'Sign in with a valid UDOKS account to use the companion.' }); }
+  if (rateLimited(req, user.id)) return sendJson(res, 429, { error: 'Too many requests. Wait a minute and try again.' });
   if (!API_KEY) return sendJson(res, 503, { error: 'Udok backend is missing the ANTHROPIC_API_KEY environment variable.' });
   try {
     const body = await readBody(req);

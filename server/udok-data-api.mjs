@@ -61,6 +61,11 @@ async function authenticate(req) {
   if (!user?.id) throw Object.assign(new Error('Your session is invalid or expired. Sign in again.'), { status: 401 });
   return { id: user.id, email: user.email || null, token };
 }
+async function userSupabase(path, user, options = {}) {
+  // User-scoped requests use the public anon key plus the caller's access token.
+  // This makes Supabase Row Level Security apply instead of bypassing it with service role.
+  return supabase(path, { ...options, key: SUPABASE_ANON_KEY, token: user.token });
+}
 function cleanProject(input, partial = false) {
   const out = {};
   if (!partial || Object.hasOwn(input, 'title')) {
@@ -93,18 +98,18 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/me' && req.method === 'GET') {
       const user = await authenticate(req);
-      const profiles = await supabase('/rest/v1/profiles?select=display_name,is_admin&id=eq.' + encodeURIComponent(user.id));
+      const profiles = await userSupabase('/rest/v1/profiles?select=display_name,is_admin&id=eq.' + encodeURIComponent(user.id), user);
       return json(res, 200, { user: { id: user.id, email: user.email, display_name: profiles?.[0]?.display_name || null }, is_admin: Boolean(profiles?.[0]?.is_admin) });
     }
     if (url.pathname === '/api/projects' && req.method === 'GET') {
       const user = await authenticate(req);
-      const projects = await supabase('/rest/v1/projects?select=id,title,description,aspect_ratio,status,storyboard,created_at,updated_at&owner_id=eq.' + encodeURIComponent(user.id) + '&order=updated_at.desc&limit=100');
+      const projects = await userSupabase('/rest/v1/projects?select=id,title,description,aspect_ratio,status,storyboard,created_at,updated_at&owner_id=eq.' + encodeURIComponent(user.id) + '&order=updated_at.desc&limit=100', user);
       return json(res, 200, { projects: projects || [] });
     }
     if (url.pathname === '/api/projects' && req.method === 'POST') {
       const user = await authenticate(req), body = await readJson(req);
       const project = cleanProject(body);
-      const rows = await supabase('/rest/v1/projects?select=id,title,description,aspect_ratio,status,storyboard,created_at,updated_at', { method: 'POST', body: { ...project, owner_id: user.id }, prefer: 'return=representation' });
+      const rows = await userSupabase('/rest/v1/projects?select=id,title,description,aspect_ratio,status,storyboard,created_at,updated_at', user, { method: 'POST', body: { ...project, owner_id: user.id }, prefer: 'return=representation' });
       return json(res, 201, { project: rows[0] });
     }
     const projectMatch = /^\/api\/projects\/([0-9a-f-]{36})$/.exec(url.pathname);
@@ -112,31 +117,38 @@ const server = http.createServer(async (req, res) => {
       const user = await authenticate(req), id = projectMatch[1];
       const owned = '/rest/v1/projects?id=eq.' + encodeURIComponent(id) + '&owner_id=eq.' + encodeURIComponent(user.id);
       if (req.method === 'DELETE') {
-        await supabase(owned, { method: 'DELETE', prefer: 'return=minimal' });
+        await userSupabase(owned, user, { method: 'DELETE', prefer: 'return=minimal' });
         return json(res, 200, { ok: true });
       }
       const body = await readJson(req), patch = cleanProject(body, true);
       if (!Object.keys(patch).length) return json(res, 400, { error: 'No supported fields supplied.' });
-      const rows = await supabase(owned + '&select=id,title,description,aspect_ratio,status,storyboard,created_at,updated_at', { method: 'PATCH', body: patch, prefer: 'return=representation' });
+      const rows = await userSupabase(owned + '&select=id,title,description,aspect_ratio,status,storyboard,created_at,updated_at', user, { method: 'PATCH', body: patch, prefer: 'return=representation' });
       if (!rows?.length) return json(res, 404, { error: 'Project not found.' });
       return json(res, 200, { project: rows[0] });
     }
     if (url.pathname === '/api/jobs' && req.method === 'GET') {
       const user = await authenticate(req);
-      const jobs = await supabase('/rest/v1/generation_jobs?select=id,project_id,kind,status,prompt,provider,output_url,error_message,created_at,updated_at&owner_id=eq.' + encodeURIComponent(user.id) + '&order=created_at.desc&limit=100');
+      const jobs = await userSupabase('/rest/v1/generation_jobs?select=id,project_id,kind,status,prompt,provider,output_url,error_message,created_at,updated_at&owner_id=eq.' + encodeURIComponent(user.id) + '&order=created_at.desc&limit=100', user);
       return json(res, 200, { jobs: jobs || [] });
     }
     if (url.pathname === '/api/jobs' && req.method === 'POST') {
       const user = await authenticate(req), body = await readJson(req);
       if (!['text-to-video', 'image-to-video', 'image-generation', 'preview-export'].includes(body.kind)) return json(res, 400, { error: 'Unsupported generation job kind.' });
       if (typeof body.prompt !== 'string' || !body.prompt.trim() || body.prompt.length > 12000) return json(res, 400, { error: 'prompt is required and must be up to 12,000 characters.' });
-      const row = { owner_id: user.id, project_id: body.project_id || null, kind: body.kind, prompt: body.prompt.trim(), provider: body.provider || 'unconfigured', status: 'queued' };
-      const jobs = await supabase('/rest/v1/generation_jobs?select=id,project_id,kind,status,prompt,provider,created_at,updated_at', { method: 'POST', body: row, prefer: 'return=representation' });
+      const projectId = body.project_id || null;
+      if (projectId !== null) {
+        if (typeof projectId !== 'string' || !/^[0-9a-f-]{36}$/i.test(projectId)) return json(res, 400, { error: 'project_id must be a valid project UUID.' });
+        const linkedProject = await userSupabase('/rest/v1/projects?select=id&id=eq.' + encodeURIComponent(projectId) + '&owner_id=eq.' + encodeURIComponent(user.id), user);
+        if (!linkedProject?.length) return json(res, 404, { error: 'Project not found for this account.' });
+      }
+      const provider = typeof body.provider === 'string' && body.provider.trim().length <= 80 ? body.provider.trim() : 'unconfigured';
+      const row = { owner_id: user.id, project_id: projectId, kind: body.kind, prompt: body.prompt.trim(), provider, status: 'queued' };
+      const jobs = await userSupabase('/rest/v1/generation_jobs?select=id,project_id,kind,status,prompt,provider,created_at,updated_at', user, { method: 'POST', body: row, prefer: 'return=representation' });
       return json(res, 201, { job: jobs[0], note: 'Job recorded. A compatible generation worker/provider must be configured to process it.' });
     }
     if (url.pathname === '/api/admin/overview' && req.method === 'GET') {
       const user = await authenticate(req);
-      const profiles = await supabase('/rest/v1/profiles?select=is_admin&id=eq.' + encodeURIComponent(user.id));
+      const profiles = await userSupabase('/rest/v1/profiles?select=is_admin&id=eq.' + encodeURIComponent(user.id), user);
       if (!profiles?.[0]?.is_admin) return json(res, 403, { error: 'Admin access required.' });
       const [users, projects, jobs] = await Promise.all([
         supabase('/rest/v1/profiles?select=id,display_name,is_admin,created_at&order=created_at.desc&limit=100'),

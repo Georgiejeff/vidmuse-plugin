@@ -39,6 +39,24 @@ create index if not exists projects_owner_updated_idx on public.projects(owner_i
 create index if not exists jobs_owner_created_idx on public.generation_jobs(owner_id, created_at desc);
 create index if not exists jobs_status_created_idx on public.generation_jobs(status, created_at);
 
+-- A job may only reference a project owned by the same authenticated user.
+-- This database trigger protects the relationship even for privileged server writes.
+create or replace function public.ensure_generation_job_project_owner()
+returns trigger language plpgsql security definer set search_path = public as $
+begin
+  if new.project_id is not null and not exists (
+    select 1 from public.projects p
+    where p.id = new.project_id and p.owner_id = new.owner_id
+  ) then
+    raise exception 'Generation job project must belong to the same owner' using errcode = '23514';
+  end if;
+  return new;
+end; $;
+drop trigger if exists generation_jobs_owner_project_guard on public.generation_jobs;
+create trigger generation_jobs_owner_project_guard
+before insert or update of owner_id, project_id on public.generation_jobs
+for each row execute function public.ensure_generation_job_project_owner();
+
 create or replace function public.set_updated_at()
 returns trigger language plpgsql as $$
 begin new.updated_at = now(); return new; end; $$;

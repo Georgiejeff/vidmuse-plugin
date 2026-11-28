@@ -15,7 +15,7 @@
       const target = new URL(raw, location.href);
       const basePath = new URL('.', location.href).pathname;
       const page = target.pathname.split('/').pop();
-      if (target.origin !== location.origin || !target.pathname.startsWith(basePath) ||
+      if (target.origin !== location.origin || target.pathname !== basePath + page ||
           !['index.html', 'editor.html', 'udok.html'].includes(page)) return fallback.href;
       return target.href;
     } catch (_) { return fallback.href; }

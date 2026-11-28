@@ -249,7 +249,7 @@ renderProjects();
  $id('tvCopy').addEventListener('click',async()=>{const b=show();const text=[b.prompt,'Visual style: '+b.visual_style,'Camera: '+b.camera_movement,'Duration: '+b.duration_seconds+' seconds','Aspect ratio: '+b.aspect_ratio,b.branding?'Branding: '+b.branding:'','Avoid: '+b.negative_prompt].filter(Boolean).join('\n');try{await navigator.clipboard.writeText(text);status.textContent='Prompt copied. Paste it into your chosen text-to-video service.'}catch(e){status.textContent='Prompt assembled in the preview. Select and copy it manually.'}});
  $id('tvDownload').addEventListener('click',()=>{const b=show(),blob=new Blob([JSON.stringify(b,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='udoks-text-to-video-brief.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);status.textContent='Generation brief exported as JSON. No video was generated.'});
 })();
-\n
+
 /* Music video pre-production planner: local-only track metadata, shot list, prompt and JSON exports */
 (()=> {
  const $=id=>document.getElementById(id),timeline=$('mvTimeline'),status=$('mvStatus');

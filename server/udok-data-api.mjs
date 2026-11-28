@@ -1,7 +1,8 @@
 /**
  * UD🏀KA / YSL ENT full-stack data API
  * Node 18+. Deploy as a separate Render Web Service.
- * Required env: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, FRONTEND_ORIGIN.
+ * Required env: SUPABASE_URL, SUPABASE_ANON_KEY, FRONTEND_ORIGIN.
+ * Optional env: SUPABASE_SERVICE_ROLE_KEY for the admin overview only.
  * Supabase service-role credentials are server-only and must never be sent to a browser.
  */
 import http from 'node:http';
@@ -10,7 +11,7 @@ const PORT = Number(process.env.PORT || 8788);
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'https://react-starter-studio.onrender.com';
+const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || '';
 const MAX_BODY = 1_000_000;
 const allowedOrigins = new Set(FRONTEND_ORIGIN.split(',').map(s => s.trim()).filter(Boolean));
 

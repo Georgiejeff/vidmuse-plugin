@@ -1,61 +1,84 @@
-# UDOKS authentication setup
+# UDOKS secure authentication and dashboard setup
 
-This branch adds the first browser account experience for UDOKS using Supabase Auth and the existing Node data API.
+This branch builds on the Supabase email/password authentication foundation and connects the private studio routes to authenticated sessions and per-user project persistence.
 
-## Included
+## What is implemented
 
-- Email/password registration with display-name metadata.
-- Email/password sign-in.
-- Email verification flow (controlled by Supabase Auth settings).
-- Password-reset email and password update flow.
-- Persistent Supabase browser session with automatic token refresh and PKCE.
-- Sign-out.
-- Optional profile lookup through the protected `GET /api/me` endpoint.
-- Existing data API routes continue to validate the Supabase access token and scope project/job queries to the authenticated user.
+- Supabase Auth registration, sign-in, email verification, password recovery, persistent sessions, and sign-out.
+- A shared verified-session guard on `platform/index.html`, `platform/editor.html`, and `platform/udok.html`.
+- Private routes redirect to `platform/auth.html` when a session is missing or invalid. The original route is retained as a same-origin redirect target after sign-in.
+- Session refresh is handled by the Supabase client. A failed/expired session is cleared locally and returns to the public auth page.
+- Dashboard projects load from `GET /api/projects`; creating an animation brief saves a private project through `POST /api/projects`.
+- Cut Studio can load a saved project and save its edit-plan metadata through the authenticated project API.
+- The Udok companion request includes the Supabase access token and the companion server verifies it with Supabase Auth.
+- User project/profile/job API operations use the caller's access token and public anon key so Supabase RLS is applied. Server-side ownership filters provide an additional authorization boundary.
+- The database checks that a generation job cannot reference a project owned by a different user.
+- The service-role key and AI provider keys remain server-side only.
+
+**Media boundary:** the Cut Studio stores project settings and clip/audio metadata only. Imported video and audio files stay on the creator's device; this change does not upload source media or provide cloud rendering.
 
 ## 1. Configure Supabase
 
 1. Create a Supabase project.
 2. In **Authentication → Providers**, enable Email.
-3. Set the Site URL to the deployed auth page origin.
-4. Add the deployed auth page URL to **Authentication → URL Configuration → Redirect URLs**, including:
+3. Set the Site URL to the deployed frontend origin.
+4. Add these redirect URLs to **Authentication → URL Configuration → Redirect URLs**:
    - `https://YOUR-FRONTEND-HOST/platform/auth.html`
    - `https://YOUR-FRONTEND-HOST/platform/auth.html?flow=recovery`
-5. Choose whether email confirmation is required. The UI supports both confirmation-required and immediate-session signup responses.
-6. Open the Supabase SQL Editor and run `server/supabase-schema.sql`.
+5. Choose whether email confirmation is required.
+6. Run `server/supabase-schema.sql` in the Supabase SQL Editor. This creates profiles, projects, generation jobs, RLS policies, and the job/project ownership trigger. Do not disable RLS.
 
-The SQL creates user profiles on signup and enables Row Level Security for profiles, projects, and generation jobs. Keep those policies enabled.
+The browser config uses only the Supabase project URL and public anon/publishable key. Those values are not substitutes for RLS.
 
-## 2. Configure the browser
+## 2. Configure the frontend
 
-Edit `platform/udoks-config.js` and set:
+Edit `platform/udoks-config.js` with these public values:
 
 - `supabaseUrl`: Supabase project URL.
-- `supabaseAnonKey`: Supabase publishable/anon key (safe to expose in a browser when RLS is correctly enabled).
-- `dataApiUrl`: public base URL of the UDOKS data API, for example your Render service origin.
+- `supabaseAnonKey`: Supabase anon/publishable key.
+- `dataApiUrl`: public origin of the UDOKS data API.
+- `companionApiUrl`: public origin of the Udok companion API.
 
-Only the public anon key belongs in this file. Never add the Supabase service-role key, Anthropic key, Runway key, or any other provider secret.
+Example shape is in `platform/udoks-config.example.js`. Do not put the Supabase service-role key, Anthropic key, Runway key, or any other provider secret in either browser file.
 
-Open `/platform/auth.html` to register or sign in.
+## 3. Configure the UDOKS data API
 
-## 3. Configure the data API
-
-Deploy `server/udok-data-api.mjs` as a separate Node 18+ Render Web Service:
+Deploy `server/udok-data-api.mjs` as a Node 18+ Render Web Service:
 
 - Build command: `echo "No build required"`
 - Start command: `node server/udok-data-api.mjs`
 - Health check: `/api/health`
 
-Set these private Render environment variables:
+Set these Render environment variables:
 
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` (secret; server only)
-- `FRONTEND_ORIGIN` (exact frontend origin)
+- `SUPABASE_SERVICE_ROLE_KEY` — private server secret; used only for the admin overview after the caller is authenticated and confirmed as an admin.
+- `FRONTEND_ORIGIN` — exact frontend origin, for example `https://YOUR-FRONTEND-HOST`.
 
-The data API validates bearer tokens against Supabase Auth before serving user data. Project reads/updates/deletes are filtered by the authenticated user ID. Admin overview additionally checks the caller's `profiles.is_admin` flag.
+Normal profile, project, and job reads/writes use the user's bearer token plus the anon key, so Supabase RLS policies apply. The API also filters records by the authenticated user ID. The service-role key bypasses RLS by design and must never be used for ordinary user operations or exposed to the browser.
 
-To grant the trusted owner admin access, first register that account, then obtain its Auth user UUID from Supabase Authentication → Users and run this SQL manually:
+## 4. Configure the Udok companion API
+
+Deploy `server/udok-api.mjs` as a separate Node 18+ Render Web Service:
+
+- Build command: `echo "No build required"`
+- Start command: `node server/udok-api.mjs`
+- Health check: `/api/health`
+
+Set these Render environment variables:
+
+- `ANTHROPIC_API_KEY` — private server secret.
+- `ANTHROPIC_MODEL` — optional model override.
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `FRONTEND_ORIGIN` — exact frontend origin. Multiple origins may be comma-separated.
+
+The companion server rejects chat requests without a valid Supabase access token. CORS is not treated as authentication.
+
+## 5. Optional admin setup
+
+Register the trusted owner account first. Then obtain its Auth user UUID from Supabase Authentication → Users and run this SQL manually:
 
 ```sql
 update public.profiles
@@ -63,19 +86,31 @@ set is_admin = true
 where id = 'YOUR_AUTH_USER_UUID';
 ```
 
-Never make the browser able to set its own `is_admin` value.
+Never expose a browser action that lets a user set their own `is_admin` value.
 
-## 4. Test checklist
+## 6. Verification checklist
 
-- Register with a new email.
-- If confirmation is enabled, open the email link and return to `/platform/auth.html`.
-- Sign in and verify the account panel shows the signed-in email.
-- Refresh the page and verify the session persists.
-- Use Forgot password, open the email link, and set a new password.
-- Sign out and verify the account panel closes.
-- With the data API configured, verify `GET /api/me` works with the current session and returns 401 after sign-out.
-- Create two accounts and verify each can only access its own projects/jobs.
+1. With no session, open each private route directly:
+   - `/platform/index.html`
+   - `/platform/editor.html`
+   - `/platform/udok.html`
+   Each must redirect to `/platform/auth.html`.
+2. Sign in, confirm the requested route opens, then refresh it.
+3. Sign out from each private page and confirm the public auth page opens.
+4. Revoke a session or let it expire; confirm the next protected request returns to auth.
+5. Create a project brief on the dashboard; confirm it appears in My Projects after refresh.
+6. Open the project in Cut Studio, save the plan, refresh, and load it again. Reimport local media because source files are not uploaded.
+7. Create two test accounts. Confirm each sees only its own projects and jobs.
+8. Attempt to attach a job to a project belonging to the other test account; the API and database trigger must reject it.
+9. Confirm unauthenticated calls to `/api/projects`, `/api/jobs`, and `/api/udok/chat` return 401.
+10. Confirm admin overview returns 403 for a non-admin account.
 
-## Important boundary
+## Owner actions still required
 
-This is the authentication entry page and protected data API foundation. The existing static studio pages (`index.html`, `editor.html`, and `udok.html`) are not yet wrapped in a mandatory client-side route guard. Do not treat hiding a link as access control: keep private data behind the authenticated API/RLS boundary. The next integration step is to add a verified session guard to every private studio route and connect the workspace's project state to the authenticated project API.
+- Supply the real Supabase URL and public anon key in `platform/udoks-config.js`.
+- Run the SQL schema in the intended Supabase project.
+- Set the private Render environment variables for both services.
+- Set `FRONTEND_ORIGIN` to the actual deployed frontend origin and set the two public API URLs in the browser config.
+- Configure Supabase email delivery and redirect allow-list.
+- Register the owner account and grant admin access with the SQL above if the admin dashboard is required.
+- Deploy the updated frontend and both backend services. No live deployment is claimed by this code change.

@@ -18,13 +18,17 @@ header{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:
 form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}textarea{flex:1;min-width:0;resize:vertical;min-height:48px;max-height:160px;background:#0d101a;border:1px solid #34394f;border-radius:12px;color:var(--paper);padding:12px;font:inherit}textarea:focus{outline:2px solid #c9a76866;border-color:var(--gold)}.send{background:linear-gradient(140deg,#d8bd82,#927341);color:#10111a;border:0;font-weight:800;min-width:78px}
 @media(max-width:600px){body{padding:0}.app{height:100dvh;min-height:0;border-radius:0;border:0}.headtext strong{font-size:17px}.actions .linkbtn{display:none}.chat{padding:14px}.msg{max-width:96%}header{padding:12px}.shortcuts{padding:9px 12px}form{padding:10px}}
 </style>
+<style>html.udoks-auth-pending body{visibility:hidden}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="udoks-config.js"></script>
+<script src="session-guard.js"></script>
 </head>
 <body>
 <main class="app">
 <header>
   <div class="mark" aria-hidden="true">U</div>
   <div class="headtext"><strong>Udok · Creative Companion</strong><div class="eyebrow">UDOKS Animation Platform · UD🏀KA / YSL ENT</div></div>
-  <div class="actions"><a class="linkbtn" href="index.html">← Studio</a><button id="clear" type="button" title="Clear local chat history">Reset</button></div>
+  <div class="actions"><a class="linkbtn" href="index.html">← Studio</a><button id="clear" type="button" title="Clear local chat history">Reset</button><button id="udoksSignOut" type="button">Sign out</button></div>
 </header>
 <nav class="shortcuts" aria-label="Creative starters">
   <button type="button" data-prompt="Help me turn this idea into a cinematic animation brief with a clear opening, continuous action, camera movement, lighting, and ending: ">🎬 Animation brief</button>
@@ -40,8 +44,8 @@ form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}textare
 </form>
 </main>
 <script>
-(()=> {
-  const KEY='udoks:udok:messages:v1', chat=document.getElementById('chat'), form=document.getElementById('form'), input=document.getElementById('input'), send=document.getElementById('send'), status=document.getElementById('status');
+window.udoksReady.then(ready=>{if(!ready)return;(()=> {
+  const KEY='udoks:udok:messages:v1:'+window.udoksCurrentUser.id, chat=document.getElementById('chat'), form=document.getElementById('form'), input=document.getElementById('input'), send=document.getElementById('send'), status=document.getElementById('status');
   const welcome={role:'assistant',content:"Hey, I'm Udok — your creative partner inside UDOKS. I can help shape cinematic scenes, keep your character consistent, plan UD🏀KA music videos, write generation prompts, and troubleshoot the studio. I’ll be clear about what the platform can plan versus what requires a connected AI video provider. What are we creating today? 🏀"};
   let messages=[];
   try { const saved=JSON.parse(localStorage.getItem(KEY)||'[]'); messages=Array.isArray(saved)&&saved.length?saved:[welcome]; } catch { messages=[welcome]; }
@@ -54,7 +58,9 @@ form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}textare
     messages.push({role:'user',content:text});render(messages[messages.length-1]);save();input.value='';input.style.height='auto';send.disabled=true;status.textContent='Udok is preparing a reply…';
     const typing={role:'assistant',content:'Thinking…'};render(typing);
     try{
-      const response=await fetch('/api/udok/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messages.filter(m=>m.role==='user'||m.role==='assistant').slice(-20)})});
+      const companionBase=String((window.UDOKS_CONFIG||{}).companionApiUrl||'').replace(/\/+$/,'');
+      const endpoint=(companionBase||location.origin)+'/api/udok/chat';
+      const response=await window.udoksAuthenticatedFetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messages.filter(m=>m.role==='user'||m.role==='assistant').slice(-20)})});
       let data={};try{data=await response.json()}catch{}
       if(!response.ok)throw new Error(data.error||('Request failed ('+response.status+').'));
       if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('The server returned an empty reply.');
@@ -68,7 +74,8 @@ form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}textare
   input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px'});
   document.querySelectorAll('[data-prompt]').forEach(btn=>btn.addEventListener('click',()=>{input.value=btn.dataset.prompt;input.focus();input.setSelectionRange(input.value.length,input.value.length)}));
   document.getElementById('clear').addEventListener('click',()=>{if(confirm('Clear Udok chat history saved in this browser?')){messages=[welcome];save();redraw();status.textContent='Local chat history cleared.'}});
-})();
+document.getElementById('udoksSignOut').addEventListener('click',async()=>{try{await window.udoksSignOut()}catch(error){status.textContent='Sign out failed: '+(error.message||'please try again')}});
+})();});
 </script>
 </body>
 </html>

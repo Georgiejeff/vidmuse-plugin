@@ -1,0 +1,94 @@
+/* UDOKS account access — Supabase Auth client. Public anon key only. */
+(() => {
+  const cfg = window.UDOKS_CONFIG || {};
+  const $ = id => document.getElementById(id);
+  const authPanel = $('authPanel'), accountPanel = $('accountPanel');
+  let client = null, mode = 'login', busy = false, recoverySession = false;
+  const notice = (message, type='') => {
+    const el = $('notice'); el.textContent = message; el.className = 'notice' + (type ? ' ' + type : ''); el.style.display = 'block';
+  };
+  const accountNotice = (message, type='') => {
+    const el = $('accountNotice'); el.textContent = message; el.className = 'notice' + (type ? ' ' + type : ''); el.style.display = 'block';
+  };
+  const setBusy = value => { busy=value; $('submit').disabled=value; $('submit').textContent=value?'Please wait…':(mode==='signup'?'Create account':mode==='recovery'?(recoverySession?'Update password':'Send reset link'):'Sign in'); };
+  const validConfig = () => {
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || cfg.supabaseUrl.includes('YOUR-PROJECT')) {
+      notice('Account service is not configured yet. Add your Supabase project URL and public anon key to platform/udoks-config.js. Do not add a service-role key here.', 'error');
+      return false;
+    }
+    return true;
+  };
+  const setMode = next => {
+    mode=next;
+    const signup=mode==='signup', recovery=mode==='recovery';
+    $('title').textContent=signup?'Create your account':recovery?'Reset your password':'Welcome back';
+    $('subtitle').textContent=signup?'Create a secure account for your creative workspace.':recovery?'We’ll email you a secure password-reset link.':'Sign in to continue to your studio.';
+    $('tabs').classList.toggle('hidden',recovery);
+    document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+    $('nameField').classList.toggle('hidden',!signup);
+    $('confirmField').classList.toggle('hidden',!signup);
+    $('loginLinks').classList.toggle('hidden',signup||recovery);
+    $('password').classList.toggle('hidden',recovery);
+    $('password').required=!recovery;
+    $('confirmPassword').required=signup;
+    $('submit').textContent=signup?'Create account':recovery?'Send reset link':'Sign in';
+    $('notice').style.display='none';
+  };
+  document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  $('forgot').addEventListener('click',()=>setMode('recovery'));
+  $('authForm').addEventListener('submit',async event=>{
+    event.preventDefault(); if(busy||!validConfig())return;
+    const email=$('email').value.trim().toLowerCase(), password=$('password').value;
+    if(!email){notice('Enter a valid email address.','error');return;}
+    setBusy(true);
+    try {
+      if(mode==='recovery' && recoverySession){
+        if(password.length<8)throw new Error('Use a password with at least 8 characters.');
+        if(password!==$('confirmPassword').value)throw new Error('Your passwords do not match.');
+        const {error}=await client.auth.updateUser({password});
+        if(error)throw error;
+        recoverySession=false; notice('Password updated successfully. You can now use your new password.','success');
+      } else if(mode==='signup'){
+        const name=$('displayName').value.trim();
+        if(password.length<8)throw new Error('Use a password with at least 8 characters.');
+        if(password!==$('confirmPassword').value)throw new Error('Your passwords do not match.');
+        const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:new URL('auth.html',location.href).href}});
+        if(error)throw error;
+        if(data.session){notice('Your account is ready. You are signed in.','success');}
+        else {notice('Registration received. Open the verification email sent to '+email+' to activate your account, then return here to sign in.','success');}
+      } else if(mode==='recovery'){
+        const redirectTo=new URL('auth.html?flow=recovery',location.href).href;
+        const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});
+        if(error)throw error;
+        notice('If an account exists for this address, a password-reset link has been sent. Check your inbox.','success');
+      } else {
+        const {error}=await client.auth.signInWithPassword({email,password});
+        if(error)throw error;
+        notice('Signed in successfully.','success');
+      }
+    } catch(error) { notice(error.message||'Unable to complete the request. Please try again.','error'); }
+    finally { setBusy(false); await refreshSession(); }
+  });
+  async function refreshSession(){
+    if(!client)return;
+    const {data:{session}}=await client.auth.getSession();
+    if(session?.user){
+      authPanel.classList.add('hidden');accountPanel.classList.remove('hidden');
+      $('accountEmail').textContent=session.user.email||'UDOKS creator';
+      $('accountMeta').textContent='Authenticated session · '+(session.user.email_confirmed_at?'Email verified':'Email verification pending');
+      const api=(cfg.dataApiUrl||'').replace(/\/$/,'');
+      if(api){try{const response=await fetch(api+'/api/me',{headers:{Authorization:'Bearer '+session.access_token}});if(response.ok){const result=await response.json();$('accountMeta').textContent=(result.user?.display_name||'Creator')+' · '+(result.is_admin?'Administrator':'Member')+' account';}}catch{}}
+    } else {accountPanel.classList.add('hidden');authPanel.classList.remove('hidden');}
+  }
+  $('signOut').addEventListener('click',async()=>{if(!client)return;const {error}=await client.auth.signOut();if(error){accountNotice(error.message,'error');return;}accountNotice('You have been signed out.','success');await refreshSession();});
+  async function start(){
+    if(!window.supabase?.createClient){notice('The Supabase client could not load. Refresh when you have an internet connection.','error');return;}
+    if(!validConfig())return;
+    client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
+    window.udoksAuth=client;
+    client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){recoverySession=true;setMode('recovery');$('title').textContent='Choose a new password';$('subtitle').textContent='Enter a new password for your account.';$('password').classList.remove('hidden');$('password').required=true;$('confirmField').classList.remove('hidden');$('confirmPassword').required=true;$('submit').textContent='Update password';}else if(event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='TOKEN_REFRESHED')refreshSession();});
+    await refreshSession();
+    if(new URLSearchParams(location.search).get('flow')==='recovery')setMode('recovery');
+  }
+  start();
+})();

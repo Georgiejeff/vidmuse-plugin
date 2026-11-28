@@ -3,7 +3,7 @@
   const cfg = window.UDOKS_CONFIG || {};
   const $ = id => document.getElementById(id);
   const authPanel = $('authPanel'), accountPanel = $('accountPanel');
-  let client = null, mode = 'login', busy = false;
+  let client = null, mode = 'login', busy = false, recoverySession = false;
   const notice = (message, type='') => {
     const el = $('notice'); el.textContent = message; el.className = 'notice' + (type ? ' ' + type : ''); el.style.display = 'block';
   };
@@ -42,7 +42,13 @@
     if(!email){notice('Enter a valid email address.','error');return;}
     setBusy(true);
     try {
-      if(mode==='signup'){
+      if(mode==='recovery' && recoverySession){
+        if(password.length<8)throw new Error('Use a password with at least 8 characters.');
+        if(password!==$('confirmPassword').value)throw new Error('Your passwords do not match.');
+        const {error}=await client.auth.updateUser({password});
+        if(error)throw error;
+        recoverySession=false; notice('Password updated successfully. You can now use your new password.','success');
+      } else if(mode==='signup'){
         const name=$('displayName').value.trim();
         if(password.length<8)throw new Error('Use a password with at least 8 characters.');
         if(password!==$('confirmPassword').value)throw new Error('Your passwords do not match.');
@@ -80,7 +86,7 @@
     if(!validConfig())return;
     client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
     window.udoksAuth=client;
-    client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){setMode('recovery');$('title').textContent='Choose a new password';$('subtitle').textContent='Enter a new password for your account.';$('password').classList.remove('hidden');$('password').required=true;$('confirmField').classList.remove('hidden');$('confirmPassword').required=true;$('submit').textContent='Update password';$('authForm').onsubmit=async e=>{e.preventDefault();if($('password').value.length<8||$('password').value!==$('confirmPassword').value){notice('Enter matching passwords with at least 8 characters.','error');return;}const {error}=await client.auth.updateUser({password:$('password').value});if(error)notice(error.message,'error');else{notice('Password updated. You can now continue to your account.','success');await refreshSession();}};}else if(event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='TOKEN_REFRESHED')refreshSession();});
+    client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){recoverySession=true;setMode('recovery');$('title').textContent='Choose a new password';$('subtitle').textContent='Enter a new password for your account.';$('password').classList.remove('hidden');$('password').required=true;$('confirmField').classList.remove('hidden');$('confirmPassword').required=true;$('submit').textContent='Update password';}else if(event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='TOKEN_REFRESHED')refreshSession();});
     await refreshSession();
     if(new URLSearchParams(location.search).get('flow')==='recovery')setMode('recovery');
   }

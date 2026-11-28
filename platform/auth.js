@@ -35,7 +35,7 @@
       (mode === 'signup' ? 'Create account' : mode === 'recovery' ? (recoverySession ? 'Update password' : 'Send reset link') : 'Sign in');
   };
   const validConfig = () => {
-    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || cfg.supabaseUrl.includes('YOUR-PROJECT')) {
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || cfg.supabaseUrl.includes('YOUR-PROJECT') || cfg.supabaseAnonKey.includes('YOUR_SUPABASE')) {
       notice('Account service is not configured yet. Add the Supabase project URL and public anon key to platform/udoks-config.js. Never add a service-role key here.', 'error');
       return false;
     }

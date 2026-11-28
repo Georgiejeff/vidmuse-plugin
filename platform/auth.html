@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b12">
+<title>Account Access — UDOKS Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0b12;--panel:#151522;--line:#303047;--muted:#a5a4bb;--text:#f8f7ff;--violet:#9b78ff;--pink:#d76bdb;--cyan:#68d9f3}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#38235c 0,transparent 38%),radial-gradient(ellipse at 100% 100%,#142d48 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:22px}
+.shell{width:min(100%,980px);display:grid;grid-template-columns:1fr 1fr;border:1px solid #343149;border-radius:24px;overflow:hidden;background:#10101aee;box-shadow:0 30px 100px #0008}
+.brand{padding:48px;background:linear-gradient(145deg,#211b38,#121522 70%);display:flex;flex-direction:column;justify-content:space-between;min-height:610px}.mark{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(135deg,var(--violet),var(--pink));font-size:25px;font-weight:950;box-shadow:0 12px 35px #9b78ff44}.eyebrow{font-size:10px;letter-spacing:.2em;color:#c3b0ff;font-weight:850;text-transform:uppercase}.brand h1{font-size:clamp(35px,5vw,55px);line-height:1.02;letter-spacing:-.055em;margin:14px 0}.brand p{color:#b9b7cc;max-width:360px}.brandfoot{font-size:11px;color:#89879f}.formside{padding:42px clamp(22px,5vw,54px);display:flex;flex-direction:column;justify-content:center}.formside h2{font-size:27px;letter-spacing:-.04em;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;margin:0 0 25px}.tabs{display:flex;padding:4px;background:#0c0c14;border:1px solid var(--line);border-radius:12px;margin-bottom:22px}.tabs button{flex:1;border:0;background:transparent;color:#aaa8bf;border-radius:9px;padding:10px;font-weight:750}.tabs button.active{background:#28213e;color:white}.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:12px;color:#d5d2e5;font-weight:700}.field input{width:100%;background:#0c0c15;border:1px solid #36364b;border-radius:11px;padding:13px 14px;color:white;outline:none}.field input:focus{border-color:var(--violet);box-shadow:0 0 0 3px #9b78ff22}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 18px;font-size:12px}.link{color:#c5b3ff;background:none;border:0;padding:0;font:inherit;cursor:pointer}.primary{width:100%;border:0;border-radius:11px;padding:14px;background:linear-gradient(105deg,#9873ff,#d36bd5);color:white;font-weight:850;font-size:14px;cursor:pointer}.primary:disabled{opacity:.55;cursor:wait}.notice{display:none;margin:14px 0 0;padding:12px;border:1px solid #3a3654;border-radius:11px;background:#211d32;color:#e6ddff;font-size:12px;overflow-wrap:anywhere}.notice.error{border-color:#713b53;background:#301a27;color:#ffb8c8}.notice.success{border-color:#285b4b;background:#142a24;color:#a8f0ce}.fine{font-size:11px;color:#85839b;margin-top:18px}.hidden{display:none!important}.signed{border:1px solid var(--line);border-radius:15px;padding:18px;background:#0d0d16}.signed strong{display:block;font-size:17px;margin-bottom:4px}.signed p{color:var(--muted);font-size:12px}.signed a{display:inline-block;margin:8px 8px 0 0;color:#d3c5ff}.secondary{background:#242237;color:white;border:1px solid #46415e;border-radius:9px;padding:10px 13px;font-weight:700;cursor:pointer}
+@media(max-width:760px){.shell{grid-template-columns:1fr;max-width:520px}.brand{min-height:190px;padding:25px}.brand h1{font-size:35px;margin:10px 0}.brand p{margin:0}.brandfoot{display:none}.formside{padding:28px 24px 32px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<section class="brand">
+  <div><div class="mark">U</div><div style="margin-top:34px" class="eyebrow">UD🏀KA / YSL ENT</div><h1>Your creative world.<br>One secure studio.</h1><p>Sign in to access your UDOKS workspace, private projects, storyboards and production history.</p></div>
+  <div class="brandfoot">UDOKS ANIMATION PLATFORM · CREATOR ACCESS</div>
+</section>
+<section class="formside">
+  <div id="authPanel">
+    <div class="eyebrow">MEMBER ACCESS</div><h2 id="title">Welcome back</h2><p class="sub" id="subtitle">Sign in to continue to your studio.</p>
+    <div class="tabs" id="tabs"><button type="button" class="active" data-mode="login">Sign in</button><button type="button" data-mode="signup">Create account</button></div>
+    <form id="authForm">
+      <div class="field hidden" id="nameField"><label for="displayName">Display name</label><input id="displayName" name="displayName" autocomplete="name" maxlength="80" placeholder="Your creator name"></div>
+      <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="At least 8 characters"></div>
+      <div class="field hidden" id="confirmField"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Enter your password again"></div>
+      <div class="row" id="loginLinks"><span>Secure email sign-in</span><button class="link" id="forgot" type="button">Forgot password?</button></div>
+      <button class="primary" id="submit" type="submit">Sign in</button>
+    </form>
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+    <p class="fine">By continuing, you agree to use the platform responsibly. Your projects remain private to your account.</p>
+  </div>
+  <div id="accountPanel" class="hidden">
+    <div class="eyebrow">ACCOUNT ACTIVE</div><h2>You’re signed in.</h2><p class="sub">Your UDOKS session is active.</p>
+    <div class="signed"><strong id="accountEmail">Creator</strong><p id="accountMeta">Your account is ready.</p><a id="studioLink" href="index.html">Open UDOKS Studio →</a><button class="secondary" id="signOut" type="button">Sign out</button></div>
+    <div class="notice" id="accountNotice" role="status"></div>
+  </div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="udoks-config.js"></script>
+<script src="auth.js"></script>
+</body></html>

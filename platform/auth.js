@@ -80,6 +80,7 @@
         const { error } = await client.auth.updateUser({ password });
         if (error) throw error;
         recoverySession = false;
+        setMode('login');
         notice('Password updated successfully. You can now use your new password.', 'success');
       } else if (mode === 'signup') {
         const name = $('displayName').value.trim();

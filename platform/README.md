@@ -17,7 +17,7 @@ Mobile-friendly creative workspace for UD🏀KA / YSL ENT music-video pre-produc
 
 - No AI video generation provider is connected. Text-to-video and music-video scene tools prepare prompts/briefs only; they do not submit jobs to an AI model.
 - No automatic beat detection or lyric alignment. Music-video shot timings are estimated from total song duration, not analyzed against the waveform or BPM.
-- **Cut Studio** assembles imported clips in order with hard cuts, a single song track, and simple title/credit overlays, and can export WebM where supported. It does not yet offer beat/lyric sync, transitions, multi-track audio, captions, MP4 export, or cloud project persistence.
+- **Cut Studio** assembles imported clips in order with hard cuts, a single song track, and simple title/credit overlays, and can export WebM where supported. It does not yet offer beat/lyric sync, transitions, multi-track audio, captions, MP4 export, or cloud storage for source media.
 - Supabase login guards the dashboard, Cut Studio, and Udok companion routes. Dashboard briefs and Cut Studio edit-plan metadata persist per authenticated account through the protected data API and Supabase RLS. Source video/audio files remain local and are not uploaded.
 - The photo animator only moves camera framing around one still image; it does not create new poses, lip-sync, body motion, or new AI frames.
 - A professional non-linear editor with waveform display, draggable timeline, transitions, effects, multi-track audio, and server-side MP4 rendering remains a future milestone.

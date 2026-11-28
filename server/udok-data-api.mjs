@@ -147,10 +147,10 @@ const server = http.createServer(async (req, res) => {
       return json(res, 201, { job: jobs[0], note: 'Job recorded. A compatible generation worker/provider must be configured to process it.' });
     }
     if (url.pathname === '/api/admin/overview' && req.method === 'GET') {
-      if (!SUPABASE_SERVICE_ROLE_KEY) return json(res, 503, { error: 'Admin overview requires the private SUPABASE_SERVICE_ROLE_KEY server setting.' });
       const user = await authenticate(req);
       const profiles = await userSupabase('/rest/v1/profiles?select=is_admin&id=eq.' + encodeURIComponent(user.id), user);
       if (!profiles?.[0]?.is_admin) return json(res, 403, { error: 'Admin access required.' });
+      if (!SUPABASE_SERVICE_ROLE_KEY) return json(res, 503, { error: 'Admin overview requires the private SUPABASE_SERVICE_ROLE_KEY server setting.' });
       const [users, projects, jobs] = await Promise.all([
         supabase('/rest/v1/profiles?select=id,display_name,is_admin,created_at&order=created_at.desc&limit=100'),
         supabase('/rest/v1/projects?select=id,title,owner_id,status,created_at&order=created_at.desc&limit=100'),

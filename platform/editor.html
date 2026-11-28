@@ -106,7 +106,7 @@ async function saveCloudProject(){
   finally{$('cloudSaveBtn').disabled=false}
 }
 $('cloudLoadBtn').addEventListener('click',()=>loadCloudProject($('cloudProjectSelect').value));
-$('cloudProjectSelect').addEventListener('change',()=>{if(!$('cloudProjectSelect').value)state.cloudProject=null});
+$('cloudProjectSelect').addEventListener('change',()=>{const selected=$('cloudProjectSelect').value;if(!selected||(state.cloudProject&&state.cloudProject.id!==selected))state.cloudProject=null});
 $('cloudSaveBtn').addEventListener('click',saveCloudProject);
 window.udoksReady.then(ready=>{if(!ready)return;refreshCloudProjects();$('udoksSignOut').addEventListener('click',async()=>{try{await window.udoksSignOut()}catch(error){setStatus('Sign out failed: '+(error.message||'please try again'))}})});
 

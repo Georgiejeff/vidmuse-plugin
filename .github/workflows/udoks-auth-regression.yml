@@ -1,0 +1,33 @@
+name: UDOKS authentication regression
+
+on:
+  pull_request:
+    paths:
+      - "AUTH_SETUP.md"
+      - "platform/**"
+      - "server/**"
+  push:
+    branches:
+      - "feat/udoks-auth-foundation"
+      - "feat/udoks-secure-dashboard"
+
+jobs:
+  auth-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check server and browser JavaScript syntax
+        run: |
+          node --check server/udok-data-api.mjs
+          node --check server/udok-api.mjs
+          node --check server/tests/udok-data-api.test.mjs
+          node --check server/tests/udoks-route-guard.test.mjs
+          node --check platform/auth.js
+          node --check platform/session-guard.js
+      - name: Run UDOKS authentication regression tests
+        run: node --test server/tests/*.test.mjs

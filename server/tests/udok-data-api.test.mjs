@@ -65,7 +65,7 @@ test('UDOK data API enforces authenticated per-user project and job access', asy
     if (url.pathname === '/rest/v1/projects' && req.method === 'POST') {
       const body = await readJson(req);
       if (body.owner_id !== user.id) return send(res, 403, { message: 'RLS owner check failed' });
-      const row = { id: 'project-' + nextId++, ...body, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+      const row = { id: 'cccccccc-cccc-4ccc-8ccc-' + String(nextId++).padStart(12, '0'), ...body, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
       projects.push(row);
       return send(res, 201, [row]);
     }
@@ -126,7 +126,10 @@ test('UDOK data API enforces authenticated per-user project and job access', asy
   const base = 'http://127.0.0.1:' + apiPort;
 
   t.after(async () => {
-    api.kill('SIGTERM');
+    if (api.exitCode === null) {
+      api.kill('SIGTERM');
+      await new Promise(resolve => api.once('exit', resolve));
+    }
     await new Promise(resolve => supabaseMock.close(resolve));
   });
 

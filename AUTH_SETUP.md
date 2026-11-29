@@ -105,6 +105,16 @@ Never expose a browser action that lets a user set their own `is_admin` value.
 9. Confirm unauthenticated calls to `/api/projects`, `/api/jobs`, and `/api/udok/chat` return 401.
 10. Confirm admin overview returns 403 for a non-admin account.
 
+## Automated API regression tests
+
+Run the credential-free data API tests with Node.js 18 or later:
+
+```sh
+node --test server/tests/udok-data-api.test.mjs
+```
+
+The test starts a local mock Supabase service and the UDOKS data API. It verifies missing/invalid bearer rejection, JSON-object validation, server-enforced project ownership, per-account project/job isolation, and rejection of cross-account project links. It does not replace a live two-account test against the configured Supabase project.
+
 ## Owner actions still required
 
 - Supply the real Supabase URL and public anon key in `platform/udoks-config.js`.

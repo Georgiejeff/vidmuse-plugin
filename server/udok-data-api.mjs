@@ -24,12 +24,23 @@ function readJson(req) {
     let raw = '', size = 0;
     req.on('data', chunk => {
       size += chunk.length;
-      if (size > MAX_BODY) { reject(Object.assign(new Error('Request body too large.'), { status: 413 })); req.destroy(); return; }
+      if (size > MAX_BODY) {
+        reject(Object.assign(new Error('Request body too large.'), { status: 413 }));
+        req.destroy();
+        return;
+      }
       raw += chunk.toString('utf8');
     });
     req.on('end', () => {
-      try { resolve(JSON.parse(raw || '{}')); }
-      catch { reject(Object.assign(new Error('Invalid JSON.'), { status: 400 })); }
+      try {
+        const value = JSON.parse(raw || '{}');
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+          throw Object.assign(new Error('Request body must be a JSON object.'), { status: 400 });
+        }
+        resolve(value);
+      } catch (error) {
+        reject(error.status ? error : Object.assign(new Error('Invalid JSON.'), { status: 400 }));
+      }
     });
     req.on('error', reject);
   });
@@ -44,7 +55,17 @@ async function supabase(path, { method = 'GET', key = SUPABASE_SERVICE_ROLE_KEY,
   const headers = { apikey: key, Authorization: 'Bearer ' + (token || key), Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (prefer) headers.Prefer = prefer;
-  const response = await fetch(SUPABASE_URL + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  let response;
+  try {
+    response = await fetch(SUPABASE_URL + path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(15000)
+    });
+  } catch {
+    throw Object.assign(new Error('Supabase is temporarily unavailable.'), { status: 502 });
+  }
   const raw = await response.text();
   let data = null;
   try { data = raw ? JSON.parse(raw) : null; } catch { data = { message: 'Invalid response from data service.' }; }

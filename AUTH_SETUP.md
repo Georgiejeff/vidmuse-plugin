@@ -110,10 +110,10 @@ Never expose a browser action that lets a user set their own `is_admin` value.
 Run the credential-free data API tests with Node.js 18 or later:
 
 ```sh
-node --test server/tests/udok-data-api.test.mjs
+node --test server/tests/*.test.mjs
 ```
 
-The test starts a local mock Supabase service and the UDOKS data API. It verifies missing/invalid bearer rejection, JSON-object validation, server-enforced project ownership, per-account project/job isolation, and rejection of cross-account project links. It does not replace a live two-account test against the configured Supabase project.
+The tests start a local mock Supabase service and the UDOKS data API, verify missing/invalid bearer rejection, JSON-object validation, server-enforced project ownership, per-account project/job isolation, and rejection of cross-account project links. They also verify that all private studio pages load the shared guard before their inline scripts and that the inline scripts parse. These tests do not replace a live two-account test against the configured Supabase project.
 
 ## Owner actions still required
 

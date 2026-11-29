@@ -113,7 +113,7 @@ Run the credential-free data API tests with Node.js 18 or later:
 node --test server/tests/*.test.mjs
 ```
 
-The tests start a local mock Supabase service and the UDOKS data API, verify missing/invalid bearer rejection, JSON-object validation, server-enforced project ownership, per-account project/job isolation, and rejection of cross-account project links. They also verify that all private studio pages load the shared guard before their inline scripts and that the inline scripts parse. These tests do not replace a live two-account test against the configured Supabase project.
+The tests start a local mock Supabase service and the UDOKS data API, verify missing/invalid bearer rejection, JSON-object validation, server-enforced project ownership, per-account project/job isolation, and rejection of cross-account project links. They also verify that all private studio pages load the shared guard before their inline scripts and that the inline scripts parse. They also assert that the SQL enables RLS on profiles, projects, and generation jobs and defines the owner-scoped policies and same-owner job/project trigger. These tests do not replace a live two-account test against the configured Supabase project.
 
 ## Owner actions still required
 

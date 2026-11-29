@@ -33,28 +33,51 @@ function readBody(req, maxBytes = 1_000_000) {
       }
     });
     req.on('end', () => {
-      try { resolve(JSON.parse(raw || '{}')); }
-      catch { reject(Object.assign(new Error('Invalid JSON body.'), { status: 400 })); }
+      try {
+        const value = JSON.parse(raw || '{}');
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+          throw Object.assign(new Error('Request body must be a JSON object.'), { status: 400 });
+        }
+        resolve(value);
+      } catch (error) {
+        reject(error.status ? error : Object.assign(new Error('Invalid JSON body.'), { status: 400 }));
+      }
     });
     req.on('error', reject);
   });
 }
 const hits = new Map();
+const MAX_RATE_LIMIT_KEYS = 5000;
 function rateLimited(req, userId) {
   const key = (req.socket.remoteAddress || 'unknown') + ':' + userId;
   const now = Date.now();
   const prior = hits.get(key) || [];
   const recent = prior.filter(t => now - t < 60_000);
-  recent.push(now); hits.set(key, recent);
+  recent.push(now);
+  hits.set(key, recent);
+
+  // Bound memory use if many distinct IP/account pairs hit this process.
+  if (hits.size > MAX_RATE_LIMIT_KEYS) {
+    for (const [entry, timestamps] of hits) {
+      if (!timestamps.length || now - timestamps[timestamps.length - 1] >= 60_000) hits.delete(entry);
+    }
+    while (hits.size > MAX_RATE_LIMIT_KEYS) hits.delete(hits.keys().next().value);
+  }
   return recent.length > 20;
 }
 async function authenticate(req) {
   const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || '');
   if (!match?.[1]) throw Object.assign(new Error('Sign in to use the UDOKS companion.'), { status: 401 });
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw Object.assign(new Error('Companion authentication is not configured.'), { status: 503 });
-  const response = await fetch(SUPABASE_URL + '/auth/v1/user', {
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + match[1], Accept: 'application/json' }
-  });
+  let response;
+  try {
+    response = await fetch(SUPABASE_URL + '/auth/v1/user', {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + match[1], Accept: 'application/json' },
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch {
+    throw Object.assign(new Error('Supabase authentication is temporarily unavailable.'), { status: 503 });
+  }
   if (!response.ok) throw Object.assign(new Error('Your session is invalid or expired. Sign in again.'), { status: 401 });
   const user = await response.json().catch(() => null);
   if (!user?.id) throw Object.assign(new Error('Your session is invalid or expired. Sign in again.'), { status: 401 });
@@ -98,11 +121,17 @@ const server = http.createServer(async (req, res) => {
       return { role: m.role, content };
     });
     if (messages[messages.length - 1].role !== 'user') return sendJson(res, 400, { error: 'The latest message must be from the user.' });
-    const upstream = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 1200, system: SYSTEM_PROMPT, messages })
-    });
+    let upstream;
+    try {
+      upstream = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: MODEL, max_tokens: 1200, system: SYSTEM_PROMPT, messages }),
+        signal: AbortSignal.timeout(45000)
+      });
+    } catch {
+      throw Object.assign(new Error('Udok could not reach the AI provider in time. Try again shortly.'), { status: 502 });
+    }
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       // Do not return upstream headers, credentials, or raw provider error details to clients.

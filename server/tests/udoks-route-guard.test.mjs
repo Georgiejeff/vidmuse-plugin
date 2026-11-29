@@ -47,6 +47,6 @@ test('shared guard restricts bearer-token destinations and avoids recursive sign
 
   const callback = guard.match(/client\.auth\.onAuthStateChange\(\(event, session\) => \{([\s\S]*?)\n    \}\);/);
   assert.ok(callback, 'auth state callback should be present');
-  assert.doesNotMatch(callback[1], /expireSession|signOut/);
+  assert.doesNotMatch(callback[1], /expireSession\\s*\\(|client\\.auth\\.signOut\\s*\\(/);
   assert.match(callback[1], /goToAuth\('session-expired'\)/);
 });

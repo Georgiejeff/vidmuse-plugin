@@ -50,3 +50,17 @@ test('shared guard restricts bearer-token destinations and avoids recursive sign
   assert.doesNotMatch(callback[1], /expireSession\s*\(|client\.auth\.signOut\s*\(/);
   assert.match(callback[1], /goToAuth\('session-expired'\)/);
 });
+
+
+test('Supabase schema enables owner-scoped RLS and same-owner generation-job links', async () => {
+  const schema = await readFile(path.join(ROOT, 'server/supabase-schema.sql'), 'utf8');
+  assert.match(schema, /alter table public\.profiles enable row level security;/i);
+  assert.match(schema, /alter table public\.projects enable row level security;/i);
+  assert.match(schema, /alter table public\.generation_jobs enable row level security;/i);
+  assert.match(schema, /create policy "Users read own profile"[\s\S]*?using \(auth\.uid\(\) = id\)/i);
+  assert.match(schema, /create policy "Users manage own projects"[\s\S]*?using \(auth\.uid\(\) = owner_id\) with check \(auth\.uid\(\) = owner_id\)/i);
+  assert.match(schema, /create policy "Users read own generation jobs"[\s\S]*?using \(auth\.uid\(\) = owner_id\)/i);
+  assert.match(schema, /create policy "Users create own generation jobs"[\s\S]*?with check \(auth\.uid\(\) = owner_id\)/i);
+  assert.match(schema, /create trigger generation_jobs_owner_project_guard[\s\S]*?execute function public\.ensure_generation_job_project_owner\(\)/i);
+  assert.match(schema, /where p\.id = new\.project_id and p\.owner_id = new\.owner_id/i);
+});

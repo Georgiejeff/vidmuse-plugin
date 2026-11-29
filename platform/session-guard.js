@@ -57,6 +57,18 @@
 
     window.udoksCurrentUser = verified.data.user;
 
+    const allowedApiOrigins = new Set([location.origin]);
+    for (const raw of [cfg.dataApiUrl, cfg.companionApiUrl]) {
+      if (!raw) continue;
+      try {
+        const apiUrl = new URL(raw, location.href);
+        const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(apiUrl.hostname);
+        if (!apiUrl.username && !apiUrl.password && (apiUrl.protocol === 'https:' || localHost)) {
+          allowedApiOrigins.add(apiUrl.origin);
+        }
+      } catch (_) {}
+    }
+
     window.udoksAccessToken = async function () {
       const result = await client.auth.getSession();
       if (result.error || !result.data.session) {
@@ -67,10 +79,16 @@
     };
 
     window.udoksAuthenticatedFetch = async function (url, options) {
+      const target = new URL(url, location.href);
+      const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname);
+      if (!allowedApiOrigins.has(target.origin) || target.username || target.password ||
+          (target.protocol !== 'https:' && target.origin !== location.origin && !localHost)) {
+        throw new Error('UDOKS blocked an API request to an unconfigured or insecure origin.');
+      }
       const token = await window.udoksAccessToken();
       const requestOptions = options || {};
       const headers = Object.assign({}, requestOptions.headers || {}, { Authorization: 'Bearer ' + token });
-      const response = await fetch(url, Object.assign({}, requestOptions, { headers }));
+      const response = await fetch(target.href, Object.assign({}, requestOptions, { headers, redirect: 'error' }));
       if (response.status === 401) {
         await expireSession('session-expired');
         throw new Error('Your UDOKS session expired. Sign in again.');
@@ -109,8 +127,10 @@
     };
 
     client.auth.onAuthStateChange((event, session) => {
+      // Supabase has already cleared the session for these events. Redirect only;
+      // do not call signOut again from inside its auth-state callback/lock.
       if (event === 'SIGNED_OUT' || (event === 'TOKEN_REFRESHED' && !session)) {
-        expireSession('session-expired');
+        goToAuth('session-expired');
       }
     });
 

@@ -64,3 +64,168 @@ test('Supabase schema enables owner-scoped RLS and same-owner generation-job lin
   assert.match(schema, /create trigger generation_jobs_owner_project_guard[\s\S]*?execute function public\.ensure_generation_job_project_owner\(\)/i);
   assert.match(schema, /where p\.id = new\.project_id and p\.owner_id = new\.owner_id/i);
 });
+
+
+async function createGuardHarness(options = {}) {
+  const guardSource = await readFile(path.join(ROOT, 'platform/session-guard.js'), 'utf8');
+  const redirects = [];
+  const signOutCalls = [];
+  const fetchCalls = [];
+  const listeners = {};
+  const authEvents = [];
+  const dispatched = [];
+  const classes = new Set();
+  const location = {
+    href: 'https://studio.example.test/platform/index.html?view=timeline#shot-2',
+    pathname: '/platform/index.html',
+    search: '?view=timeline',
+    hash: '#shot-2',
+    origin: 'https://studio.example.test',
+    replace: value => redirects.push(value)
+  };
+  const sessionResponses = options.sessionResponses || [
+    { data: { session: { access_token: 'test-access-token' } }, error: null }
+  ];
+  let sessionIndex = 0;
+  const client = {
+    auth: {
+      getSession: async () => {
+        const response = sessionResponses[Math.min(sessionIndex, sessionResponses.length - 1)];
+        sessionIndex += 1;
+        return response;
+      },
+      getUser: async () => options.userResult || { data: { user: { id: 'creator-1' } }, error: null },
+      signOut: async settings => {
+        signOutCalls.push(settings);
+        return options.signOutResult || { error: null };
+      },
+      onAuthStateChange: callback => {
+        authEvents.push(callback);
+        return { data: { subscription: { unsubscribe() {} } } };
+      }
+    }
+  };
+  const config = Object.assign({
+    supabaseUrl: 'https://project.example.test',
+    supabaseAnonKey: 'public-anon-test',
+    dataApiUrl: 'https://data.example.test',
+    companionApiUrl: 'https://companion.example.test'
+  }, options.config || {});
+  let createClientCalls = 0;
+  const window = {
+    UDOKS_CONFIG: config,
+    supabase: {
+      createClient() {
+        createClientCalls += 1;
+        return client;
+      }
+    }
+  };
+  const document = {
+    documentElement: {
+      classList: {
+        add: name => classes.add(name),
+        remove: name => classes.delete(name),
+        contains: name => classes.has(name)
+      }
+    },
+    visibilityState: 'hidden',
+    addEventListener: (name, callback) => { listeners[name] = callback; },
+    dispatchEvent: event => { dispatched.push(event); }
+  };
+  const fetchImpl = options.fetch || (async (url, init) => {
+    fetchCalls.push({ url, init });
+    return { status: 200, ok: true, json: async () => ({ ok: true }) };
+  });
+  const context = {
+    window,
+    document,
+    location,
+    URL,
+    URLSearchParams,
+    Set,
+    Promise,
+    Error,
+    CustomEvent: class CustomEvent { constructor(type) { this.type = type; } },
+    fetch: fetchImpl
+  };
+  vm.runInNewContext(guardSource, context, { filename: 'platform/session-guard.js' });
+  const ready = await window.udoksReady;
+  return {
+    window, document, location, ready, redirects, signOutCalls, fetchCalls,
+    listeners, authEvents, dispatched, classes, createClientCalls
+  };
+}
+
+test('session guard fails closed and redirects a visitor without a session to the public auth page', async () => {
+  const harness = await createGuardHarness({
+    sessionResponses: [{ data: { session: null }, error: null }]
+  });
+  assert.equal(harness.ready, false);
+  assert.equal(harness.signOutCalls.length, 1);
+  assert.equal(harness.signOutCalls[0].scope, 'local');
+  assert.ok(harness.classes.has('udoks-auth-pending'));
+  const target = new URL(harness.redirects[0]);
+  assert.equal(target.pathname, '/platform/auth.html');
+  assert.equal(target.searchParams.get('redirect'), '/platform/index.html?view=timeline#shot-2');
+  assert.equal(target.searchParams.get('reason'), 'session-required');
+});
+
+test('session guard rejects a stale token when Supabase cannot verify the user', async () => {
+  const harness = await createGuardHarness({
+    userResult: { data: { user: null }, error: { message: 'JWT expired' } }
+  });
+  assert.equal(harness.ready, false);
+  assert.equal(harness.signOutCalls[0].scope, 'local');
+  const target = new URL(harness.redirects[0]);
+  assert.equal(target.pathname, '/platform/auth.html');
+  assert.equal(target.searchParams.get('reason'), 'session-expired');
+});
+
+test('session guard refuses to initialize when public Supabase configuration is missing', async () => {
+  const harness = await createGuardHarness({ config: { supabaseUrl: '', supabaseAnonKey: '' } });
+  assert.equal(harness.ready, false);
+  assert.equal(harness.createClientCalls, 0);
+  const target = new URL(harness.redirects[0]);
+  assert.equal(target.pathname, '/platform/auth.html');
+  assert.equal(target.searchParams.get('reason'), 'auth-not-configured');
+});
+
+test('authenticated API calls carry the user token and reject unconfigured origins', async () => {
+  const harness = await createGuardHarness();
+  assert.equal(harness.ready, true);
+  assert.equal(harness.classes.has('udoks-auth-pending'), false);
+  assert.equal(harness.dispatched[0].type, 'udoks:ready');
+  const result = await harness.window.udoksApi('/api/projects');
+  assert.equal(result.ok, true);
+  assert.equal(harness.fetchCalls.length, 1);
+  assert.equal(harness.fetchCalls[0].url, 'https://data.example.test/api/projects');
+  assert.equal(harness.fetchCalls[0].init.headers.Authorization, 'Bearer test-access-token');
+  await assert.rejects(
+    () => harness.window.udoksAuthenticatedFetch('https://attacker.example/collect'),
+    /blocked an API request/
+  );
+  assert.equal(harness.fetchCalls.length, 1);
+});
+
+test('an expired session is cleared and redirected when the API returns 401', async () => {
+  const harness = await createGuardHarness({
+    fetch: async () => ({ status: 401, ok: false, json: async () => ({ error: 'Unauthorized' }) })
+  });
+  await assert.rejects(() => harness.window.udoksApi('/api/projects'), /session expired/i);
+  assert.equal(harness.signOutCalls.length, 1);
+  assert.equal(harness.signOutCalls[0].scope, 'local');
+  const target = new URL(harness.redirects[0]);
+  assert.equal(target.pathname, '/platform/auth.html');
+  assert.equal(target.searchParams.get('reason'), 'session-expired');
+});
+
+test('explicit sign-out returns the creator to the public auth page', async () => {
+  const harness = await createGuardHarness();
+  await harness.window.udoksSignOut();
+  assert.equal(harness.signOutCalls.length, 1);
+  assert.equal(harness.signOutCalls[0], undefined);
+  const target = new URL(harness.redirects[0]);
+  assert.equal(target.pathname, '/platform/auth.html');
+  assert.equal(target.search, '');
+});

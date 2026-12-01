@@ -22,6 +22,8 @@ test('every private UDOKS studio page loads the session guard before page script
     assert.ok(config > supabase, relativePath + ' must load public config after Supabase');
     assert.ok(guard > config, relativePath + ' must load the session guard after config');
     assert.match(html, /html\.udoks-auth-pending\s+body\s*\{\s*visibility\s*:\s*hidden\s*\}/);
+    assert.match(html, /id="udoksSignOut"/, relativePath + ' must expose sign-out');
+    assert.match(html, /window\.udoksSignOut/, relativePath + ' must use the shared sign-out handler');
   }
 });
 
@@ -67,8 +69,12 @@ test('Supabase schema enables owner-scoped RLS and same-owner generation-job lin
 
 test('Supabase trigger functions use valid dollar quoting and a hardened search path', async () => {
   const schema = await readFile(path.join(ROOT, 'server/supabase-schema.sql'), 'utf8');
-  assert.match(schema, /security definer[\s\S]*?set search_path = ''[\s\S]*?as \$function\$/i);
-  assert.match(schema, /end;\s*\$function\$;/i);
+  for (const name of ['ensure_generation_job_project_owner', 'handle_new_user']) {
+    const definition = schema.match(new RegExp('create or replace function public\\.' + name + '([\\s\\S]*?\\$function\\$;', 'i'));
+    assert.ok(definition, name + ' must have a complete dollar-quoted definition');
+    assert.match(definition[1], /security definer/i);
+    assert.match(definition[1], /set search_path = ''/i);
+  }
   assert.doesNotMatch(schema, /as \$(?:\r?\n|begin)/i);
   assert.match(schema, /grant usage on schema public to authenticated;/i);
   assert.match(schema, /grant select on table public\.profiles to authenticated;/i);
@@ -76,6 +82,17 @@ test('Supabase trigger functions use valid dollar quoting and a hardened search 
   assert.match(schema, /grant select, insert on table public\.generation_jobs to authenticated;/i);
 });
 
+
+test('dashboard loads private projects and generation jobs and saves text-to-video requests through the authenticated API', async () => {
+  const html = await readFile(path.join(ROOT, 'platform/index.html'), 'utf8');
+  assert.match(html, /window\.udoksApi\('\/api\/projects'\)/);
+  assert.match(html, /window\.udoksApi\('\/api\/jobs'\)/);
+  assert.match(html, /id="job-list"/);
+  assert.match(html, /id="tvQueue"/);
+  assert.match(html, /window\.udoksApi\('\/api\/jobs',\{method:'POST',body:\{kind:'text-to-video'/);
+  assert.match(html, /provider:'unconfigured'/);
+  assert.match(html, /No video has started; a provider worker is not connected/);
+});
 
 async function createGuardHarness(options = {}) {
   const guardSource = await readFile(path.join(ROOT, 'platform/session-guard.js'), 'utf8');

@@ -3,6 +3,7 @@ name: UDOKS authentication regression
 on:
   pull_request:
     paths:
+      - ".github/workflows/udoks-auth-regression.yml"
       - "AUTH_SETUP.md"
       - "platform/**"
       - "server/**"

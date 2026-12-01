@@ -9,6 +9,7 @@ This branch builds on the Supabase email/password authentication foundation and 
 - Private routes redirect to `platform/auth.html` when a session is missing or invalid. The original route is retained as a same-origin redirect target after sign-in.
 - Session refresh is handled by the Supabase client. A failed/expired session is cleared locally and returns to the public auth page.
 - Dashboard projects load from `GET /api/projects`; creating an animation brief saves a private project through `POST /api/projects`.
+- The dashboard lists the signed-in user's generation requests from `GET /api/jobs`. Text-to-video briefs can be recorded through `POST /api/jobs`; this creates a private queue record only and does not start rendering until a provider worker is connected.
 - Cut Studio can load a saved project and save its edit-plan metadata through the authenticated project API.
 - The Udok companion request includes the Supabase access token and the companion server verifies it with Supabase Auth.
 - User project/profile/job API operations use the caller's access token and public anon key so Supabase RLS is applied. Server-side ownership filters provide an additional authorization boundary.

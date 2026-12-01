@@ -70,10 +70,12 @@ test('Supabase schema enables owner-scoped RLS and same-owner generation-job lin
 test('Supabase trigger functions use valid dollar quoting and a hardened search path', async () => {
   const schema = await readFile(path.join(ROOT, 'server/supabase-schema.sql'), 'utf8');
   for (const name of ['ensure_generation_job_project_owner', 'handle_new_user']) {
-    const definition = schema.match(new RegExp('create or replace function public\\.' + name + '([\\s\\S]*?\\$function\\$;', 'i'));
-    assert.ok(definition, name + ' must have a complete dollar-quoted definition');
-    assert.match(definition[1], /security definer/i);
-    assert.match(definition[1], /set search_path = ''/i);
+    const start = schema.toLowerCase().indexOf('create or replace function public.' + name + '(');
+    const end = start < 0 ? -1 : schema.indexOf('$function$;', start);
+    assert.ok(start >= 0 && end > start, name + ' must have a complete dollar-quoted definition');
+    const definition = schema.slice(start, end);
+    assert.match(definition, /security definer/i);
+    assert.match(definition, /set search_path = ''/i);
   }
   assert.doesNotMatch(schema, /as \$(?:\r?\n|begin)/i);
   assert.match(schema, /grant usage on schema public to authenticated;/i);

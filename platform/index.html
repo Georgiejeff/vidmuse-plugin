@@ -66,6 +66,10 @@
         <div class="activityrow"><div class="activityicon">↗</div><div><strong>Prepare your export</strong><small>Choose a format for TikTok, Reels, or widescreen.</small></div></div>
       </div></div>
     </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panelhead"><div><h2>My generation queue</h2><p>Private requests saved to your signed-in account</p></div><span class="pill" id="job-count">0 requests</span></div>
+      <div id="job-list" class="activity"><p class="fieldhint">Loading your private generation requests…</p></div>
+    </div>
   </section>
   <section id="page-create" class="section">
     <div class="heading"><div><div class="eyebrow">ANIMATION WORKBENCH</div><h1>Create an animation</h1><p>Define your concept and generate a production-ready brief. Connect a supported generation backend to render actual media.</p></div></div>
@@ -84,7 +88,7 @@
         <div class="formrow"><div class="field"><label for="brand">BRANDING</label><input id="brand" value="UD🏀KA / YSL ENT"></div><div class="field"><label for="camera">CAMERA MOVEMENT</label><select id="camera"><option>Slow cinematic push-in</option><option>Orbit around subject</option><option>Tracking shot</option><option>Crane reveal</option><option>Handheld energy</option><option>Locked-off composition</option></select></div></div>
         <button class="primary" id="buildBrief" style="width:100%">✦ Build animation brief</button>
       </div>
-      <div class="panel"><div class="panelhead"><div><h2>Visual preview</h2><p>Reference image and brief output</p></div><span class="pill">PREVIEW</span></div><div class="preview" id="preview"><div class="previewcopy"><div class="orb">✦</div><strong>Your next animation starts here</strong><small>Add a reference image or write a concept.</small></div></div><div id="briefOutput" style="display:none;margin-top:16px"><div class="eyebrow">PRODUCTION BRIEF</div><h3 id="briefTitle" style="font-size:18px;margin:7px 0"></h3><p id="briefText" style="font-size:12px;color:#b7b5ca"></p><button class="secondary" id="copyBrief">Copy brief</button><button class="secondary" id="sendStoryboard">Open storyboard ↗</button></div><div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><div class="panelhead"><h2>Production notes</h2></div><p style="font-size:11px;color:var(--muted);margin:0">This workspace currently creates and organizes briefs locally. AI image/video generation, account authentication, cloud storage, and final rendering require a connected backend and provider credentials.</p></div></div>
+      <div class="panel"><div class="panelhead"><div><h2>Visual preview</h2><p>Reference image and brief output</p></div><span class="pill">PREVIEW</span></div><div class="preview" id="preview"><div class="previewcopy"><div class="orb">✦</div><strong>Your next animation starts here</strong><small>Add a reference image or write a concept.</small></div></div><div id="briefOutput" style="display:none;margin-top:16px"><div class="eyebrow">PRODUCTION BRIEF</div><h3 id="briefTitle" style="font-size:18px;margin:7px 0"></h3><p id="briefText" style="font-size:12px;color:#b7b5ca"></p><button class="secondary" id="copyBrief">Copy brief</button><button class="secondary" id="sendStoryboard">Open storyboard ↗</button></div><div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><div class="panelhead"><h2>Production notes</h2></div><p style="font-size:11px;color:var(--muted);margin:0">Animation briefs are saved to your private UDOKS account. Reference media stays on your device; AI image/video generation and final rendering still require a connected provider.</p></div></div>
     </div>
   </section>
 
@@ -119,14 +123,14 @@
         <div class="formrow"><div class="field"><label for="tvStyle">VISUAL STYLE</label><select id="tvStyle"><option>Cinematic ultra-realistic</option><option>Anime action</option><option>Luxury music video</option><option>Dark sci-fi</option><option>Fashion editorial</option><option>Dreamlike fantasy</option></select></div><div class="field"><label for="tvCamera">CAMERA</label><select id="tvCamera"><option>Slow cinematic push-in</option><option>Pull-back reveal</option><option>Tracking shot</option><option>Orbit around subject</option><option>Crane reveal</option><option>Locked-off shot</option><option>Handheld documentary</option></select></div></div>
         <div class="formrow"><div class="field"><label for="tvDuration">DURATION</label><select id="tvDuration"><option value="4">4 seconds</option><option value="5">5 seconds</option><option value="6" selected>6 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option></select></div><div class="field"><label for="tvRatio">ASPECT RATIO</label><select id="tvRatio"><option value="9:16">9:16 · TikTok/Reels</option><option value="16:9">16:9 · YouTube</option><option value="1:1">1:1 · Square</option><option value="4:5">4:5 · Portrait</option></select></div></div>
         <div class="field"><label for="tvBrand">BRANDING / TITLE (OPTIONAL)</label><input id="tvBrand" placeholder="UD🏀KA · YSL ENT"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="tvPrepare">✦ Prepare generation brief</button><button class="secondary" id="tvCopy">Copy prompt</button><button class="secondary" id="tvDownload">↓ Export brief JSON</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="tvPrepare">✦ Prepare generation brief</button><button class="secondary" id="tvQueue">＋ Save to private queue</button><button class="secondary" id="tvCopy">Copy prompt</button><button class="secondary" id="tvDownload">↓ Export brief JSON</button></div>
         <div class="motion-status" id="tvStatus" role="status" aria-live="polite">Your prompt stays in this browser until you copy or export it.</div>
       </div>
       <div class="panel">
         <div class="panelhead"><div><h2>Generation request</h2><p>Preview of the settings to send to a connected provider</p></div></div>
         <div id="tvBriefPreview" class="brief" style="white-space:pre-wrap">Your prepared generation brief will appear here.</div>
         <div style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025)">
-          <div class="eyebrow">GENERATION STATUS</div><h3 style="margin:7px 0">Provider not connected</h3><p style="font-size:12px;color:var(--muted)">This workspace currently prepares prompts and settings only. It does not send jobs to an AI model or produce an AI-generated video yet.</p>
+          <div class="eyebrow">GENERATION STATUS</div><h3 style="margin:7px 0">Provider not connected</h3><p style="font-size:12px;color:var(--muted)">Prepare a prompt and save a private generation request to your account queue. A connected provider and worker are still required before video rendering can start.</p>
           <div class="fieldhint">To enable real generation, add a server backend and connect a video provider. Store the provider API key as a private server environment variable—not in this HTML file.</div>
         </div>
         <div style="margin-top:14px"><div class="eyebrow">PROMPT TIPS</div><ul style="padding-left:18px;color:var(--muted);font-size:12px;line-height:1.7"><li>Describe one clear action per shot.</li><li>Specify camera movement and lighting.</li><li>For characters, describe identity and wardrobe continuity.</li><li>Generate short clips first, then assemble them in the timeline.</li></ul></div>
@@ -210,7 +214,27 @@ function renderProjectTarget(target){if(!projectsLoaded){target.innerHTML='<p cl
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function mapProject(project){const brief=(Array.isArray(project.storyboard)?project.storyboard:[]).find(item=>item&&item.kind==='animation-brief')||{};return {id:project.id,title:project.title,desc:project.description||brief.prompt||'Private UDOKS project',tag:'UDOKS PROJECT',ratio:project.aspect_ratio||'9:16',duration:brief.duration||'Saved plan',status:project.status||'draft',cls:''}}
 async function loadProjects(){try{const result=await window.udoksApi('/api/projects');projectRecords=(result.projects||[]).map(mapProject);projectsLoaded=true;projectCount=projectRecords.length;$('#stat-projects').textContent=String(projectCount).padStart(2,'0');renderProjects()}catch(error){projectsLoaded=true;$('#project-list').innerHTML='<p class="fieldhint">Your projects could not be loaded: '+escapeHtml(error.message||'data service unavailable')+'</p>';$('#all-projects').innerHTML=$('#project-list').innerHTML}}
-window.udoksReady.then(ready=>{if(ready)loadProjects()});
+async function loadJobs(){
+  const list=$('#job-list'),count=$('#job-count');
+  if(!list||!count)return;
+  try{
+    const result=await window.udoksApi('/api/jobs');
+    const jobs=Array.isArray(result.jobs)?result.jobs:[];
+    count.textContent=jobs.length+' request'+(jobs.length===1?'':'s');
+    if(!jobs.length){list.innerHTML='<p class="fieldhint">No generation requests yet. Prepare a text-to-video brief and save it to your private queue.</p>';return}
+    list.innerHTML=jobs.map(job=>{
+      const kind=escapeHtml(String(job.kind||'generation').replace(/-/g,' '));
+      const status=escapeHtml(job.status||'queued');
+      const prompt=escapeHtml(String(job.prompt||'').slice(0,180));
+      const created=job.created_at&&Number.isFinite(Date.parse(job.created_at))?new Date(job.created_at).toLocaleString():'Saved to queue';
+      return '<div class="activityrow"><div class="activityicon">◷</div><div style="flex:1;min-width:0"><strong>'+kind+' · '+status+'</strong><small>'+prompt+'</small></div><small>'+escapeHtml(created)+'</small></div>';
+    }).join('');
+  }catch(error){
+    count.textContent='Unavailable';
+    list.innerHTML='<p class="fieldhint">Your private generation queue could not be loaded: '+escapeHtml(error.message||'data service unavailable')+'</p>';
+  }
+}
+window.udoksReady.then(ready=>{if(ready){loadProjects();loadJobs()}});
 $('#udoksSignOut').addEventListener('click',async()=>{try{await window.udoksSignOut()}catch(error){toast('Could not sign out: '+(error.message||'please try again'))}});
 
 $('#characterPrompt').addEventListener('click',()=>{goto('create');$('#prompt').value='Animate my supplied character reference. Preserve the exact identity, facial features, hairstyle, skin tone, clothing, accessories, and body proportions across every shot. Use consistent lighting and controlled natural motion.';toast('Character continuity prompt loaded.')});
@@ -244,7 +268,20 @@ renderProjects();
  if(!prompt||!preview)return;
  function brief(){return {product:"UDOKS Animation Platform",mode:"text-to-video",prompt:prompt.value.trim(),negative_prompt:negative.value.trim(),visual_style:style.value,camera_movement:camera.value,duration_seconds:Number(duration.value),aspect_ratio:ratio.value,branding:brand.value.trim(),provider_status:"not_connected",created_at:new Date().toISOString()}}
  function show(){const b=brief();preview.textContent="PROMPT\n"+(b.prompt||"(Add a prompt describing your shot.)")+"\n\nAVOID\n"+(b.negative_prompt||"(Not specified)")+"\n\nSTYLE: "+b.visual_style+"\nCAMERA: "+b.camera_movement+"\nDURATION: "+b.duration_seconds+" seconds\nASPECT RATIO: "+b.aspect_ratio+"\nBRANDING: "+(b.branding||"None") +"\n\nSTATUS: Prepared locally — not sent to an AI provider.";return b}
- $id('tvPrepare').addEventListener('click',()=>{if(!prompt.value.trim()){status.textContent='Add a video prompt first.';prompt.focus();return}show();status.textContent='Generation brief prepared. Real AI generation is unavailable until a provider backend is connected.'});
+ $id('tvPrepare').addEventListener('click',()=>{if(!prompt.value.trim()){status.textContent='Add a video prompt first.';prompt.focus();return}show();status.textContent='Generation brief prepared. Save it to your private queue when ready.'});
+ $id('tvQueue').addEventListener('click',async()=>{
+   if(!prompt.value.trim()){status.textContent='Add a video prompt before saving a request.';prompt.focus();return}
+   const b=show();
+   const requestPrompt=[b.prompt,'Visual style: '+b.visual_style,'Camera: '+b.camera_movement,'Duration: '+b.duration_seconds+' seconds','Aspect ratio: '+b.aspect_ratio,b.branding?'Branding: '+b.branding:'',b.negative_prompt?'Avoid: '+b.negative_prompt:''].filter(Boolean).join('\\n');
+   if(requestPrompt.length>12000){status.textContent='This request is too long to save. Shorten the prompt or optional notes and try again.';return}
+   const button=$id('tvQueue');button.disabled=true;
+   try{
+     const result=await window.udoksApi('/api/jobs',{method:'POST',body:{kind:'text-to-video',prompt:requestPrompt,provider:'unconfigured'}});
+     status.textContent='Saved to your private generation queue ('+(result.job?.status||'queued')+'). No video has started; a provider worker is not connected.';
+     await loadJobs();
+   }catch(error){status.textContent='Could not save this request: '+(error.message||'data service unavailable')}
+   finally{button.disabled=false}
+ });
  [prompt,negative,style,camera,duration,ratio,brand].forEach(el=>el.addEventListener('input',()=>{if(prompt.value.trim())show()}));
  $id('tvCopy').addEventListener('click',async()=>{const b=show();const text=[b.prompt,'Visual style: '+b.visual_style,'Camera: '+b.camera_movement,'Duration: '+b.duration_seconds+' seconds','Aspect ratio: '+b.aspect_ratio,b.branding?'Branding: '+b.branding:'','Avoid: '+b.negative_prompt].filter(Boolean).join('\n');try{await navigator.clipboard.writeText(text);status.textContent='Prompt copied. Paste it into your chosen text-to-video service.'}catch(e){status.textContent='Prompt assembled in the preview. Select and copy it manually.'}});
  $id('tvDownload').addEventListener('click',()=>{const b=show(),blob=new Blob([JSON.stringify(b,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='udoks-text-to-video-brief.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);status.textContent='Generation brief exported as JSON. No video was generated.'});

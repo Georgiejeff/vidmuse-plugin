@@ -65,6 +65,17 @@ test('Supabase schema enables owner-scoped RLS and same-owner generation-job lin
   assert.match(schema, /where p\.id = new\.project_id and p\.owner_id = new\.owner_id/i);
 });
 
+test('Supabase trigger functions use valid dollar quoting and a hardened search path', async () => {
+  const schema = await readFile(path.join(ROOT, 'server/supabase-schema.sql'), 'utf8');
+  assert.match(schema, /security definer[\s\S]*?set search_path = ''[\s\S]*?as \$function\$/i);
+  assert.match(schema, /end;\s*\$function\$;/i);
+  assert.doesNotMatch(schema, /as \$(?:\r?\n|begin)/i);
+  assert.match(schema, /grant usage on schema public to authenticated;/i);
+  assert.match(schema, /grant select on table public\.profiles to authenticated;/i);
+  assert.match(schema, /grant select, insert, update, delete on table public\.projects to authenticated;/i);
+  assert.match(schema, /grant select, insert on table public\.generation_jobs to authenticated;/i);
+});
+
 
 async function createGuardHarness(options = {}) {
   const guardSource = await readFile(path.join(ROOT, 'platform/session-guard.js'), 'utf8');

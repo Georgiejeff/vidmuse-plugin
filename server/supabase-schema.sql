@@ -42,7 +42,11 @@ create index if not exists jobs_status_created_idx on public.generation_jobs(sta
 -- A job may only reference a project owned by the same authenticated user.
 -- This database trigger protects the relationship even for privileged server writes.
 create or replace function public.ensure_generation_job_project_owner()
-returns trigger language plpgsql security definer set search_path = public as $
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
 begin
   if new.project_id is not null and not exists (
     select 1 from public.projects p
@@ -51,15 +55,23 @@ begin
     raise exception 'Generation job project must belong to the same owner' using errcode = '23514';
   end if;
   return new;
-end; $;
+end;
+$function$;
 drop trigger if exists generation_jobs_owner_project_guard on public.generation_jobs;
 create trigger generation_jobs_owner_project_guard
 before insert or update of owner_id, project_id on public.generation_jobs
 for each row execute function public.ensure_generation_job_project_owner();
 
 create or replace function public.set_updated_at()
-returns trigger language plpgsql as $$
-begin new.updated_at = now(); return new; end; $$;
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$function$;
 drop trigger if exists projects_set_updated_at on public.projects;
 create trigger projects_set_updated_at before update on public.projects for each row execute function public.set_updated_at();
 drop trigger if exists jobs_set_updated_at on public.generation_jobs;
@@ -68,6 +80,13 @@ create trigger jobs_set_updated_at before update on public.generation_jobs for e
 alter table public.profiles enable row level security;
 alter table public.projects enable row level security;
 alter table public.generation_jobs enable row level security;
+
+-- Grant only the table operations used by the authenticated API. RLS remains
+-- the row-level authorization boundary for every authenticated request.
+grant usage on schema public to authenticated;
+grant select on table public.profiles to authenticated;
+grant select, insert, update, delete on table public.projects to authenticated;
+grant select, insert on table public.generation_jobs to authenticated;
 drop policy if exists "Users read own profile" on public.profiles;
 create policy "Users read own profile" on public.profiles for select to authenticated using (auth.uid() = id);
 drop policy if exists "Users manage own projects" on public.projects;
@@ -78,13 +97,18 @@ drop policy if exists "Users create own generation jobs" on public.generation_jo
 create policy "Users create own generation jobs" on public.generation_jobs for insert to authenticated with check (auth.uid() = owner_id);
 
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
 begin
   insert into public.profiles (id, display_name)
   values (new.id, coalesce(new.raw_user_meta_data->>'display_name', ''))
   on conflict (id) do nothing;
   return new;
-end; $$;
+end;
+$function$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users for each row execute procedure public.handle_new_user();
 

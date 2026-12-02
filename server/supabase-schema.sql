@@ -81,12 +81,19 @@ alter table public.profiles enable row level security;
 alter table public.projects enable row level security;
 alter table public.generation_jobs enable row level security;
 
--- Grant only the table operations used by the authenticated API. RLS remains
--- the row-level authorization boundary for every authenticated request.
-grant usage on schema public to authenticated;
+-- Remove Supabase default/public grants before adding the minimum API privileges.
+-- This prevents an inherited anon/PUBLIC grant from widening the RLS boundary.
+revoke all on table public.profiles, public.projects, public.generation_jobs from anon, authenticated, public;
+revoke usage on schema public from anon, public;
+grant usage on schema public to authenticated, service_role;
 grant select on table public.profiles to authenticated;
 grant select, insert, update, delete on table public.projects to authenticated;
 grant select, insert on table public.generation_jobs to authenticated;
+
+-- Trigger-only functions must not be directly executable by browser roles.
+revoke all on function public.ensure_generation_job_project_owner() from public, anon, authenticated;
+revoke all on function public.set_updated_at() from public, anon, authenticated;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
 drop policy if exists "Users read own profile" on public.profiles;
 create policy "Users read own profile" on public.profiles for select to authenticated using (auth.uid() = id);
 drop policy if exists "Users manage own projects" on public.projects;

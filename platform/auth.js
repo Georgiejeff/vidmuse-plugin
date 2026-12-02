@@ -127,13 +127,25 @@
       $('accountEmail').textContent = session.user.email || 'UDOKS creator';
       $('accountMeta').textContent = 'Authenticated session · ' + (session.user.email_confirmed_at ? 'Email verified' : 'Email verification pending');
       $('studioLink').href = studioRedirect;
-      const api = String(cfg.dataApiUrl || '').replace(/\/+$/, '');
+      const api = String(cfg.dataApiUrl || '').trim().replace(/\/+$/, '');
       if (api) {
         try {
-          const response = await fetch(api + '/api/me', { headers: { Authorization: 'Bearer ' + session.access_token } });
-          if (response.ok) {
-            const result = await response.json();
-            $('accountMeta').textContent = (result.user?.display_name || 'Creator') + ' · ' + (result.is_admin ? 'Administrator' : 'Member') + ' account';
+          const target = new URL(api + '/api/me', location.href);
+          const localHosts = ['localhost', '127.0.0.1', '[::1]'];
+          const localDevelopment = localHosts.includes(location.hostname) && localHosts.includes(target.hostname);
+          const secureOrigin = target.protocol === 'https:' || target.origin === location.origin ||
+            (localDevelopment && target.protocol === 'http:');
+          if (!target.username && !target.password && secureOrigin) {
+            const response = await fetch(target.href, {
+              headers: { Authorization: 'Bearer ' + session.access_token, Accept: 'application/json' },
+              credentials: 'omit',
+              cache: 'no-store',
+              redirect: 'error'
+            });
+            if (response.ok) {
+              const result = await response.json();
+              $('accountMeta').textContent = (result.user?.display_name || 'Creator') + ' · ' + (result.is_admin ? 'Administrator' : 'Member') + ' account';
+            }
           }
         } catch (_) {}
       }
@@ -146,9 +158,23 @@
 
   $('signOut').addEventListener('click', async () => {
     if (!client) return;
-    const { error } = await client.auth.signOut();
-    if (error) { accountNotice(error.message, 'error'); return; }
-    accountNotice('You have been signed out. You can sign in again whenever you are ready.', 'success');
+    let localOnly = false;
+    try {
+      const result = await client.auth.signOut();
+      if (result.error) throw result.error;
+    } catch (error) {
+      try {
+        const localResult = await client.auth.signOut({ scope: 'local' });
+        if (localResult.error) throw localResult.error;
+        localOnly = true;
+      } catch (localError) {
+        accountNotice(localError.message || error.message || 'Unable to clear this device session.', 'error');
+        return;
+      }
+    }
+    accountNotice(localOnly
+      ? 'Signed out on this device. Other sessions may remain active because global sign-out was unavailable.'
+      : 'You have been signed out. You can sign in again whenever you are ready.', 'success');
     await refreshSession();
   });
 
@@ -184,6 +210,10 @@
       notice('Your session ended. Sign in again to protect your UDOKS workspace.', 'error');
     } else if (reason === 'auth-not-configured') {
       notice('UDOKS authentication is not configured yet. Add the public Supabase URL and anon key before opening private studio pages.', 'error');
+    } else if (reason === 'signout-local-only') {
+      notice('You are signed out on this device. Other sessions may remain active.', 'error');
+    } else if (reason === 'signout-incomplete') {
+      notice('The studio was closed, but local session clearing could not be confirmed. Close this browser tab and retry sign-out after reconnecting.', 'error');
     }
   }
   start();

@@ -86,6 +86,7 @@ alter table public.generation_jobs enable row level security;
 revoke all on table public.profiles, public.projects, public.generation_jobs from anon, authenticated, public;
 revoke usage on schema public from anon, public;
 grant usage on schema public to authenticated, service_role;
+grant select on table public.profiles, public.projects, public.generation_jobs to service_role;
 grant select on table public.profiles to authenticated;
 grant select, insert, update, delete on table public.projects to authenticated;
 grant select, insert on table public.generation_jobs to authenticated;

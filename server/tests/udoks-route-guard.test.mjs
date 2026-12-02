@@ -51,6 +51,17 @@ test('shared guard restricts bearer-token destinations and avoids recursive sign
   assert.ok(callback, 'auth state callback should be present');
   assert.doesNotMatch(callback[1], /expireSession\s*\(|client\.auth\.signOut\s*\(/);
   assert.match(callback[1], /goToAuth\('session-expired'\)/);
+  assert.match(guard, /signout-local-only/);
+  assert.match(guard, /signout-incomplete/);
+  assert.match(guard, /A failed revalidation must fail closed/);
+});
+
+test('public auth profile lookup validates its API origin and refuses redirects carrying a bearer token', async () => {
+  const auth = await readFile(path.join(ROOT, 'platform/auth.js'), 'utf8');
+  assert.match(auth, /new URL\(api \+ '\/api\/me', location\.href\)/);
+  assert.match(auth, /!target\.username && !target\.password && secureOrigin/);
+  assert.match(auth, /credentials:\s*'omit'/);
+  assert.match(auth, /redirect:\s*'error'/);
 });
 
 
@@ -78,7 +89,11 @@ test('Supabase trigger functions use valid dollar quoting and a hardened search 
     assert.match(definition, /set search_path = ''/i);
   }
   assert.doesNotMatch(schema, /as \$(?:\r?\n|begin)/i);
-  assert.match(schema, /grant usage on schema public to authenticated;/i);
+  assert.match(schema, /revoke all on table public\.profiles, public\.projects, public\.generation_jobs from anon, authenticated, public;/i);
+  assert.match(schema, /revoke usage on schema public from anon, public;/i);
+  assert.match(schema, /grant usage on schema public to authenticated, service_role;/i);
+  assert.match(schema, /revoke all on function public\.ensure_generation_job_project_owner\(\) from public, anon, authenticated;/i);
+  assert.match(schema, /revoke all on function public\.handle_new_user\(\) from public, anon, authenticated;/i);
   assert.match(schema, /grant select on table public\.profiles to authenticated;/i);
   assert.match(schema, /grant select, insert, update, delete on table public\.projects to authenticated;/i);
   assert.match(schema, /grant select, insert on table public\.generation_jobs to authenticated;/i);
@@ -127,6 +142,10 @@ async function createGuardHarness(options = {}) {
       getUser: async () => options.userResult || { data: { user: { id: 'creator-1' } }, error: null },
       signOut: async settings => {
         signOutCalls.push(settings);
+        if (options.signOutResults) {
+          const index = Math.min(signOutCalls.length - 1, options.signOutResults.length - 1);
+          return options.signOutResults[index];
+        }
         return options.signOutResult || { error: null };
       },
       onAuthStateChange: callback => {
@@ -258,4 +277,28 @@ test('explicit sign-out returns the creator to the public auth page', async () =
   const target = new URL(harness.redirects[0]);
   assert.equal(target.pathname, '/platform/auth.html');
   assert.equal(target.search, '');
+});
+
+test('global sign-out failure falls back to local sign-out and still returns to auth', async () => {
+  const harness = await createGuardHarness({ signOutResults: [
+    { error: new Error('network unavailable') },
+    { error: null }
+  ] });
+  await harness.window.udoksSignOut();
+  assert.equal(harness.signOutCalls.length, 2);
+  assert.equal(harness.signOutCalls[0], undefined);
+  assert.equal(harness.signOutCalls[1].scope, 'local');
+  const target = new URL(harness.redirects[0]);
+  assert.equal(target.pathname, '/platform/auth.html');
+  assert.equal(target.searchParams.get('reason'), 'signout-local-only');
+});
+
+test('visibility revalidation failure fails closed and returns to auth', async () => {
+  const harness = await createGuardHarness();
+  harness.document.visibilityState = 'visible';
+  harness.window.udoksAuth.auth.getSession = async () => { throw new Error('storage unavailable'); };
+  await harness.listeners.visibilitychange();
+  const target = new URL(harness.redirects[0]);
+  assert.equal(target.pathname, '/platform/auth.html');
+  assert.equal(target.searchParams.get('reason'), 'session-expired');
 });

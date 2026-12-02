@@ -213,7 +213,7 @@
     } else if (reason === 'signout-local-only') {
       notice('You are signed out on this device. Other sessions may remain active.', 'error');
     } else if (reason === 'signout-incomplete') {
-      notice('The studio was closed, but local session clearing could not be confirmed. Close this browser tab and retry sign-out after reconnecting.', 'error');
+      accountNotice('The studio was closed, but local session clearing could not be confirmed. Close this browser tab and retry sign-out after reconnecting.', 'error');
     }
   }
   start();

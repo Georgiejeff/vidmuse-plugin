@@ -117,12 +117,22 @@
 
     window.udoksSignOut = async function () {
       redirecting = true;
-      const result = await client.auth.signOut();
-      if (result.error) {
-        redirecting = false;
-        throw result.error;
+      let reason = '';
+      try {
+        const result = await client.auth.signOut();
+        if (result.error) throw result.error;
+      } catch (_) {
+        // If global revocation is unavailable, still clear this device's session.
+        try {
+          const localResult = await client.auth.signOut({ scope: 'local' });
+          if (localResult.error) throw localResult.error;
+          reason = 'signout-local-only';
+        } catch (_) {
+          reason = 'signout-incomplete';
+        }
       }
       const target = new URL('auth.html', location.href);
+      if (reason) target.searchParams.set('reason', reason);
       location.replace(target.href);
     };
 
@@ -136,8 +146,13 @@
 
     document.addEventListener('visibilitychange', async () => {
       if (document.visibilityState !== 'visible' || redirecting) return;
-      const current = await client.auth.getSession();
-      if (current.error || !current.data.session) expireSession('session-expired');
+      try {
+        const current = await client.auth.getSession();
+        if (current.error || !current.data.session) await expireSession('session-expired');
+      } catch (_) {
+        // A failed revalidation must fail closed rather than leave a stale studio visible.
+        await expireSession('session-expired');
+      }
     });
 
     root.classList.remove('udoks-auth-pending');

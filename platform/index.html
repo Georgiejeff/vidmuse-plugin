@@ -14,6 +14,10 @@
 .motion-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);gap:16px;align-items:start}.motion-stage{position:relative;min-height:360px;background:#07070d;border:1px solid var(--line);border-radius:15px;overflow:hidden;display:grid;place-items:center}.motion-stage canvas{display:block;max-width:100%;max-height:68vh;width:auto;height:auto}.motion-stage .empty{padding:28px;text-align:center;color:var(--muted)}.motion-controls{display:grid;gap:12px}.motion-controls .field{margin:0}.motion-controls input[type=range]{width:100%;accent-color:var(--violet)}.motion-status{font-size:11px;color:var(--muted);margin-top:8px}.motion-badge{display:inline-flex;padding:4px 8px;border:1px solid #3b3157;background:#211a37;border-radius:7px;color:#d6c8ff;font-size:10px}
 @media(max-width:850px){.motion-layout{grid-template-columns:1fr}.motion-stage{min-height:250px}.motion-stage canvas{max-width:100%;height:auto}}
 </style>
+<style>html.udoks-auth-pending body{visibility:hidden}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="udoks-config.js"></script>
+<script src="session-guard.js"></script>
 </head>
 <body>
 <div class="app">
@@ -42,23 +46,18 @@
   <div class="sidebottom"><div class="eyebrow">CREATOR WORKSPACE</div><strong style="font-size:13px">Your next scene starts here.</strong><p>Build your visual world, one shot at a time.</p><button class="primary" style="width:100%" data-goto="create">＋ New animation</button></div>
 </aside>
 <main class="main">
-  <header class="topbar"><div class="crumb">UDOKS Studio <span style="color:#56566d">/</span> <b id="crumbtitle">Dashboard</b></div><div class="topactions"><span class="pill">✦ Creative workspace</span><div class="avatar">U</div></div></header>
+  <header class="topbar"><div class="crumb">UDOKS Studio <span style="color:#56566d">/</span> <b id="crumbtitle">Dashboard</b></div><div class="topactions"><span class="pill">✦ Creative workspace</span><div class="avatar">U</div><button class="secondary" id="udoksSignOut" type="button">Sign out</button></div></header>
   <section id="page-dashboard" class="section active">
     <div class="heading"><div><div class="eyebrow">YOUR CREATIVE UNIVERSE</div><h1>Make your next frame<br>unforgettable. <span style="color:var(--violet)">✦</span></h1><p>Turn ideas, images, music, and characters into animated stories with the UDOKS workflow.</p></div><button class="primary" data-goto="create">＋ Create animation</button></div>
     <div class="grid stats">
-      <div class="stat"><div class="statlabel">Active projects</div><div class="statvalue" id="stat-projects">04</div><div class="statfoot">Your creative pipeline</div></div>
-      <div class="stat"><div class="statlabel">Storyboard scenes</div><div class="statvalue" id="stat-scenes">12</div><div class="statfoot">Ready to shape</div></div>
-      <div class="stat"><div class="statlabel">Asset library</div><div class="statvalue">08</div><div class="statfoot">Images & characters</div></div>
+      <div class="stat"><div class="statlabel">Active projects</div><div class="statvalue" id="stat-projects">00</div><div class="statfoot">Your creative pipeline</div></div>
+      <div class="stat"><div class="statlabel">Storyboard scenes</div><div class="statvalue" id="stat-scenes">00</div><div class="statfoot">Ready to shape</div></div>
+      <div class="stat"><div class="statlabel">Asset library</div><div class="statvalue">Local</div><div class="statfoot">Browser-only references</div></div>
       <div class="stat"><div class="statlabel">Brand workspace</div><div class="statvalue" style="font-size:20px">UD🏀KA</div><div class="statfoot">YSL ENT · Creator identity</div></div>
     </div>
     <div class="grid contentgrid">
       <div class="panel"><div class="panelhead"><div><h2>Recent projects</h2><p>Your animation workspace at a glance</p></div><button class="secondary" data-goto="projects">View all ↗</button></div>
-        <div class="grid projects" id="project-list">
-          <article class="project"><div class="thumb"><span class="tag">CINEMATIC</span><div class="thumbtext"><strong>Power Awakening</strong><span>Blue lightning · character reveal</span></div></div><div class="projectbody"><h3>Power Awakening</h3><div class="projectmeta"><span>9:16 · 15 sec</span><span class="status">● In progress</span></div></div></article>
-          <article class="project"><div class="thumb t2"><span class="tag">MUSIC VIDEO</span><div class="thumbtext"><strong>Chase the Money</strong><span>UD🏀KA · visual treatment</span></div></div><div class="projectbody"><h3>Chase the Money</h3><div class="projectmeta"><span>9:16 · Music-led</span><span>Draft</span></div></div></article>
-          <article class="project"><div class="thumb t3"><span class="tag">CHARACTER</span><div class="thumbtext"><strong>Armor Evolution</strong><span>Six looks · one identity</span></div></div><div class="projectbody"><h3>Armor Evolution</h3><div class="projectmeta"><span>9:16 · 6 scenes</span><span>Concept</span></div></div></article>
-          <article class="project"><div class="thumb t4"><span class="tag">BRAND FILM</span><div class="thumbtext"><strong>YSL ENT Intro</strong><span>Logo reveal · light & smoke</span></div></div><div class="projectbody"><h3>YSL ENT Intro</h3><div class="projectmeta"><span>16:9 · 8 sec</span><span>Draft</span></div></div></article>
-        </div>
+        <div class="grid projects" id="project-list"><p class="fieldhint">Loading your private projects…</p></div>
       </div>
       <div class="panel"><div class="panelhead"><div><h2>Creative activity</h2><p>Suggested next steps</p></div></div><div class="activity">
         <div class="activityrow"><div class="activityicon">✦</div><div><strong>Start with a visual idea</strong><small>Describe the scene, mood, and movement you want.</small></div></div>
@@ -66,6 +65,10 @@
         <div class="activityrow"><div class="activityicon">◷</div><div><strong>Build a shot sequence</strong><small>Shape the opening, hero moment, and final frame.</small></div></div>
         <div class="activityrow"><div class="activityicon">↗</div><div><strong>Prepare your export</strong><small>Choose a format for TikTok, Reels, or widescreen.</small></div></div>
       </div></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panelhead"><div><h2>My generation queue</h2><p>Private requests saved to your signed-in account</p></div><span class="pill" id="job-count">0 requests</span></div>
+      <div id="job-list" class="activity"><p class="fieldhint">Loading your private generation requests…</p></div>
     </div>
   </section>
   <section id="page-create" class="section">
@@ -85,7 +88,7 @@
         <div class="formrow"><div class="field"><label for="brand">BRANDING</label><input id="brand" value="UD🏀KA / YSL ENT"></div><div class="field"><label for="camera">CAMERA MOVEMENT</label><select id="camera"><option>Slow cinematic push-in</option><option>Orbit around subject</option><option>Tracking shot</option><option>Crane reveal</option><option>Handheld energy</option><option>Locked-off composition</option></select></div></div>
         <button class="primary" id="buildBrief" style="width:100%">✦ Build animation brief</button>
       </div>
-      <div class="panel"><div class="panelhead"><div><h2>Visual preview</h2><p>Reference image and brief output</p></div><span class="pill">PREVIEW</span></div><div class="preview" id="preview"><div class="previewcopy"><div class="orb">✦</div><strong>Your next animation starts here</strong><small>Add a reference image or write a concept.</small></div></div><div id="briefOutput" style="display:none;margin-top:16px"><div class="eyebrow">PRODUCTION BRIEF</div><h3 id="briefTitle" style="font-size:18px;margin:7px 0"></h3><p id="briefText" style="font-size:12px;color:#b7b5ca"></p><button class="secondary" id="copyBrief">Copy brief</button><button class="secondary" id="sendStoryboard">Open storyboard ↗</button></div><div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><div class="panelhead"><h2>Production notes</h2></div><p style="font-size:11px;color:var(--muted);margin:0">This workspace currently creates and organizes briefs locally. AI image/video generation, account authentication, cloud storage, and final rendering require a connected backend and provider credentials.</p></div></div>
+      <div class="panel"><div class="panelhead"><div><h2>Visual preview</h2><p>Reference image and brief output</p></div><span class="pill">PREVIEW</span></div><div class="preview" id="preview"><div class="previewcopy"><div class="orb">✦</div><strong>Your next animation starts here</strong><small>Add a reference image or write a concept.</small></div></div><div id="briefOutput" style="display:none;margin-top:16px"><div class="eyebrow">PRODUCTION BRIEF</div><h3 id="briefTitle" style="font-size:18px;margin:7px 0"></h3><p id="briefText" style="font-size:12px;color:#b7b5ca"></p><button class="secondary" id="copyBrief">Copy brief</button><button class="secondary" id="sendStoryboard">Open storyboard ↗</button></div><div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><div class="panelhead"><h2>Production notes</h2></div><p style="font-size:11px;color:var(--muted);margin:0">Animation briefs are saved to your private UDOKS account. Reference media stays on your device; AI image/video generation and final rendering still require a connected provider.</p></div></div>
     </div>
   </section>
 
@@ -120,14 +123,14 @@
         <div class="formrow"><div class="field"><label for="tvStyle">VISUAL STYLE</label><select id="tvStyle"><option>Cinematic ultra-realistic</option><option>Anime action</option><option>Luxury music video</option><option>Dark sci-fi</option><option>Fashion editorial</option><option>Dreamlike fantasy</option></select></div><div class="field"><label for="tvCamera">CAMERA</label><select id="tvCamera"><option>Slow cinematic push-in</option><option>Pull-back reveal</option><option>Tracking shot</option><option>Orbit around subject</option><option>Crane reveal</option><option>Locked-off shot</option><option>Handheld documentary</option></select></div></div>
         <div class="formrow"><div class="field"><label for="tvDuration">DURATION</label><select id="tvDuration"><option value="4">4 seconds</option><option value="5">5 seconds</option><option value="6" selected>6 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option></select></div><div class="field"><label for="tvRatio">ASPECT RATIO</label><select id="tvRatio"><option value="9:16">9:16 · TikTok/Reels</option><option value="16:9">16:9 · YouTube</option><option value="1:1">1:1 · Square</option><option value="4:5">4:5 · Portrait</option></select></div></div>
         <div class="field"><label for="tvBrand">BRANDING / TITLE (OPTIONAL)</label><input id="tvBrand" placeholder="UD🏀KA · YSL ENT"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="tvPrepare">✦ Prepare generation brief</button><button class="secondary" id="tvCopy">Copy prompt</button><button class="secondary" id="tvDownload">↓ Export brief JSON</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="tvPrepare">✦ Prepare generation brief</button><button class="secondary" id="tvQueue">＋ Save to private queue</button><button class="secondary" id="tvCopy">Copy prompt</button><button class="secondary" id="tvDownload">↓ Export brief JSON</button></div>
         <div class="motion-status" id="tvStatus" role="status" aria-live="polite">Your prompt stays in this browser until you copy or export it.</div>
       </div>
       <div class="panel">
         <div class="panelhead"><div><h2>Generation request</h2><p>Preview of the settings to send to a connected provider</p></div></div>
         <div id="tvBriefPreview" class="brief" style="white-space:pre-wrap">Your prepared generation brief will appear here.</div>
         <div style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025)">
-          <div class="eyebrow">GENERATION STATUS</div><h3 style="margin:7px 0">Provider not connected</h3><p style="font-size:12px;color:var(--muted)">This workspace currently prepares prompts and settings only. It does not send jobs to an AI model or produce an AI-generated video yet.</p>
+          <div class="eyebrow">GENERATION STATUS</div><h3 style="margin:7px 0">Provider not connected</h3><p style="font-size:12px;color:var(--muted)">Prepare a prompt and save a private generation request to your account queue. A connected provider and worker are still required before video rendering can start.</p>
           <div class="fieldhint">To enable real generation, add a server backend and connect a video provider. Store the provider API key as a private server environment variable—not in this HTML file.</div>
         </div>
         <div style="margin-top:14px"><div class="eyebrow">PROMPT TIPS</div><ul style="padding-left:18px;color:var(--muted);font-size:12px;line-height:1.7"><li>Describe one clear action per shot.</li><li>Specify camera movement and lighting.</li><li>For characters, describe identity and wardrobe continuity.</li><li>Generate short clips first, then assemble them in the timeline.</li></ul></div>
@@ -180,7 +183,7 @@
     </div>
   </section>
   <section id="page-projects" class="section">
-    <div class="heading"><div><div class="eyebrow">YOUR WORK</div><h1>My Projects</h1><p>Concepts and production briefs in this demo workspace.</p></div><button class="primary" data-goto="create">＋ New project</button></div><div class="grid projects" id="all-projects"></div>
+    <div class="heading"><div><div class="eyebrow">YOUR WORK</div><h1>My Projects</h1><p>Your saved production briefs and workspace projects.</p></div><button class="primary" data-goto="create">＋ New project</button></div><div class="grid projects" id="all-projects"></div>
   </section>
   <section id="page-library" class="section">
     <div class="heading"><div><div class="eyebrow">YOUR CREATIVE ASSETS</div><h1>Assets & Characters</h1><p>Keep reference material, character descriptions, and brand elements organized for consistent animation.</p></div></div>
@@ -196,23 +199,44 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
-let currentStyle='Cinematic',briefText='',projectCount=4,sceneNumber=3,projectRecords=[
-{title:'Power Awakening',desc:'Blue lightning · character reveal',tag:'CINEMATIC',ratio:'9:16',duration:'15 sec',cls:''},
-{title:'Chase the Money',desc:'UD🏀KA · visual treatment',tag:'MUSIC VIDEO',ratio:'9:16',duration:'Music-led',cls:'t2'},
-{title:'Armor Evolution',desc:'Six looks · one identity',tag:'CHARACTER',ratio:'9:16',duration:'6 scenes',cls:'t3'},
-{title:'YSL ENT Intro',desc:'Logo reveal · light & smoke',tag:'BRAND FILM',ratio:'16:9',duration:'8 sec',cls:'t4'}];
+let currentStyle='Cinematic',briefText='',projectCount=0,sceneNumber=3,projectRecords=[],projectsLoaded=false;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(window._toast);window._toast=setTimeout(()=>t.classList.remove('show'),3000)}
 function goto(page){$('.section').forEach(s=>s.classList.toggle('active',s.id==='page-'+page));$$('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('#crumbtitle').textContent=({dashboard:'Dashboard',create:'Create animation','music-video':'Music Video Studio','text-video':'Text to video',storyboard:'Storyboard & timeline',motion:'Motion Studio',projects:'My Projects',library:'Assets & Characters',export:'Export Center','image-motion':'Animate Photo'})[page]||page;if(page==='projects')renderProjects();window.scrollTo({top:0,behavior:'smooth'})}
 $$('[data-page]').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.page)));$$('[data-goto]').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.goto)));
 $$('[data-style]').forEach(b=>b.addEventListener('click',()=>{$$('[data-style]').forEach(x=>x.classList.toggle('selected',x===b));currentStyle=b.dataset.style}));
 $$('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{goto('create');$('#prompt').value=b.dataset.prompt;toast('Preset added to your animation prompt.')}));
 $('#assetUpload').addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;const url=URL.createObjectURL(file);$('#preview').innerHTML='<img alt="Local reference preview" src="'+url+'">';toast('Reference image preview loaded locally.')});
-$('#buildBrief').addEventListener('click',()=>{const prompt=$('#prompt').value.trim();if(!prompt){toast('Add a short animation idea first.');$('#prompt').focus();return}const name=$('#projectName').value.trim()||'Untitled UDOKS Animation';const ratio=$('#ratio').value,duration=$('#duration').value,brand=$('#brand').value.trim(),camera=$('#camera').value;briefText='Project: '+name+'\nConcept: '+prompt+'\nVisual direction: '+currentStyle+'\nAspect ratio: '+ratio+'\nDuration: '+duration+'\nCamera: '+camera+'\nBranding: '+brand+'\nContinuity: Preserve reference identity, face, hairstyle, clothing, and proportions when applicable. Plan clear opening, hero action, and final brand frame.\nProduction note: This is a planning brief; connect a generation provider to render media.';$('#briefTitle').textContent=name;$('#briefText').textContent=prompt+' · '+currentStyle+' · '+ratio+' · '+duration;$('#briefOutput').style.display='block';projectRecords.unshift({title:name,desc:prompt.slice(0,65),tag:currentStyle.toUpperCase(),ratio,duration,cls:'t2'});projectCount++;$('#stat-projects').textContent=String(projectCount).padStart(2,'0');toast('Animation brief created. No generation credits were used.')});
+$('#buildBrief').addEventListener('click',async()=>{const prompt=$('#prompt').value.trim();if(!prompt){toast('Add a short animation idea first.');$('#prompt').focus();return}const name=$('#projectName').value.trim()||'Untitled UDOKS Animation';const ratio=$('#ratio').value,duration=$('#duration').value,brand=$('#brand').value.trim(),camera=$('#camera').value;briefText='Project: '+name+'\nConcept: '+prompt+'\nVisual direction: '+currentStyle+'\nAspect ratio: '+ratio+'\nDuration: '+duration+'\nCamera: '+camera+'\nBranding: '+brand+'\nContinuity: Preserve reference identity, face, hairstyle, clothing, and proportions when applicable. Plan clear opening, hero action, and final brand frame.\nProduction note: This is a planning brief; connect a generation provider to render media.';$('#briefTitle').textContent=name;$('#briefText').textContent=prompt+' · '+currentStyle+' · '+ratio+' · '+duration;$('#briefOutput').style.display='block';try{const saved=await window.udoksApi('/api/projects',{method:'POST',body:{title:name,description:prompt.slice(0,5000),aspect_ratio:ratio,status:'draft',storyboard:[{kind:'animation-brief',brief:briefText,prompt,style:currentStyle,duration,camera,brand}]}});projectRecords.unshift(mapProject(saved.project));projectsLoaded=true;projectCount=projectRecords.length;$('#stat-projects').textContent=String(projectCount).padStart(2,'0');renderProjects();toast('Animation brief saved to your private UDOKS account.')}catch(error){toast('Brief prepared, but not saved: '+(error.message||'data service unavailable'))}});
 $('#copyBrief').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(briefText);toast('Brief copied to clipboard.')}catch(e){toast('Clipboard is unavailable here; select the brief text to copy.')}});
 $('#sendStoryboard').addEventListener('click',()=>{const name=$('#projectName').value.trim()||'Untitled UDOKS Animation';$('#storyTitle').textContent=name+' — storyboard';$('#storyMeta').textContent=$('#ratio').value+' · '+currentStyle+' · '+$('#brand').value;goto('storyboard')});
 $('#addScene').addEventListener('click',()=>{sceneNumber++;const n=String(sceneNumber).padStart(2,'0');const el=document.createElement('div');el.className='scene';el.innerHTML='<div class="scenevisual">✦</div><div><strong>'+n+' · New scene</strong><small>Describe action, setting, camera, and lighting in your production notes.</small></div><time>Scene '+n+'</time>';$('#timeline').appendChild(el);$('#sceneCount').textContent=sceneNumber+' scenes';$('#stat-scenes').textContent=String(Number($('#stat-scenes').textContent)+1);toast('Storyboard scene added.')});
-function renderProjects(){const html=projectRecords.map((p,i)=>'<article class="project"><div class="thumb '+(p.cls||'')+'"><span class="tag">'+p.tag+'</span><div class="thumbtext"><strong>'+escapeHtml(p.title)+'</strong><span>'+escapeHtml(p.desc)+'</span></div></div><div class="projectbody"><h3>'+escapeHtml(p.title)+'</h3><div class="projectmeta"><span>'+escapeHtml(p.ratio)+' · '+escapeHtml(p.duration)+'</span><span>'+(i===0?'<span class="status">● Brief ready</span>':'Draft')+'</span></div></div></article>').join('');$('#all-projects').innerHTML=html}
+function renderProjectTarget(target){if(!projectsLoaded){target.innerHTML='<p class="fieldhint">Loading your private projects…</p>';return}if(!projectRecords.length){target.innerHTML='<p class="fieldhint">No saved projects yet. Create an animation brief to add your first private project.</p>';return}target.innerHTML=projectRecords.map(p=>'<article class="project"><div class="thumb '+(p.cls||'')+'"><span class="tag">'+escapeHtml(p.tag)+'</span><div class="thumbtext"><strong>'+escapeHtml(p.title)+'</strong><span>'+escapeHtml(p.desc)+'</span></div></div><div class="projectbody"><h3>'+escapeHtml(p.title)+'</h3><div class="projectmeta"><span>'+escapeHtml(p.ratio)+' · '+escapeHtml(p.duration)+'</span><span class="status">'+escapeHtml(p.status||'draft')+'</span></div><button class="secondary" style="margin-top:10px;width:100%" data-open-project="'+escapeHtml(p.id)+'">Open in Cut Studio</button></div></article>').join('');target.querySelectorAll('[data-open-project]').forEach(button=>button.addEventListener('click',()=>{location.href='editor.html?project='+encodeURIComponent(button.dataset.openProject)}))}function renderProjects(){renderProjectTarget($('#project-list'));renderProjectTarget($('#all-projects'))}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function mapProject(project){const brief=(Array.isArray(project.storyboard)?project.storyboard:[]).find(item=>item&&item.kind==='animation-brief')||{};return {id:project.id,title:project.title,desc:project.description||brief.prompt||'Private UDOKS project',tag:'UDOKS PROJECT',ratio:project.aspect_ratio||'9:16',duration:brief.duration||'Saved plan',status:project.status||'draft',cls:''}}
+async function loadProjects(){try{const result=await window.udoksApi('/api/projects');projectRecords=(result.projects||[]).map(mapProject);projectsLoaded=true;projectCount=projectRecords.length;$('#stat-projects').textContent=String(projectCount).padStart(2,'0');renderProjects()}catch(error){projectsLoaded=true;$('#project-list').innerHTML='<p class="fieldhint">Your projects could not be loaded: '+escapeHtml(error.message||'data service unavailable')+'</p>';$('#all-projects').innerHTML=$('#project-list').innerHTML}}
+async function loadJobs(){
+  const list=$('#job-list'),count=$('#job-count');
+  if(!list||!count)return;
+  try{
+    const result=await window.udoksApi('/api/jobs');
+    const jobs=Array.isArray(result.jobs)?result.jobs:[];
+    count.textContent=jobs.length+' request'+(jobs.length===1?'':'s');
+    if(!jobs.length){list.innerHTML='<p class="fieldhint">No generation requests yet. Prepare a text-to-video brief and save it to your private queue.</p>';return}
+    list.innerHTML=jobs.map(job=>{
+      const kind=escapeHtml(String(job.kind||'generation').replace(/-/g,' '));
+      const status=escapeHtml(job.status||'queued');
+      const prompt=escapeHtml(String(job.prompt||'').slice(0,180));
+      const created=job.created_at&&Number.isFinite(Date.parse(job.created_at))?new Date(job.created_at).toLocaleString():'Saved to queue';
+      return '<div class="activityrow"><div class="activityicon">◷</div><div style="flex:1;min-width:0"><strong>'+kind+' · '+status+'</strong><small>'+prompt+'</small></div><small>'+escapeHtml(created)+'</small></div>';
+    }).join('');
+  }catch(error){
+    count.textContent='Unavailable';
+    list.innerHTML='<p class="fieldhint">Your private generation queue could not be loaded: '+escapeHtml(error.message||'data service unavailable')+'</p>';
+  }
+}
+window.udoksReady.then(ready=>{if(ready){loadProjects();loadJobs()}});
+$('#udoksSignOut').addEventListener('click',async()=>{try{await window.udoksSignOut()}catch(error){toast('Could not sign out: '+(error.message||'please try again'))}});
+
 $('#characterPrompt').addEventListener('click',()=>{goto('create');$('#prompt').value='Animate my supplied character reference. Preserve the exact identity, facial features, hairstyle, skin tone, clothing, accessories, and body proportions across every shot. Use consistent lighting and controlled natural motion.';toast('Character continuity prompt loaded.')});
 $('#brandPrompt').addEventListener('click',()=>{goto('create');$('#brand').value='UD🏀KA / YSL ENT';$('#prompt').value='Create a premium cinematic brand reveal for UD🏀KA / YSL ENT. Use elegant metallic typography, atmospheric haze, controlled light sweeps, and a clean readable final frame.';toast('Brand reveal prompt loaded.')});
 $('#makeExport').addEventListener('click',()=>{const ratio=$('#exportRatio').value,quality=$('#exportQuality').value,notes=$('#exportNotes').value.trim();$('#exportOutput').style.display='block';$('#exportOutput').innerHTML='<div class="eyebrow">EXPORT CHECKLIST</div><h3 style="font-size:15px">'+escapeHtml(ratio)+'</h3><ul style="font-size:12px;color:#c7c5d8;line-height:2"><li>Resolution target: '+escapeHtml(quality)+'</li><li>Confirm framing and safe margins for titles</li><li>Review scene order, timing, and transitions</li><li>Confirm music rights, audio mix, and caption readability</li><li>Brand end frame: UD🏀KA / YSL ENT</li>'+(notes?'<li>Notes: '+escapeHtml(notes)+'</li>':'')+'</ul><p style="font-size:11px;color:var(--muted)">Checklist prepared locally. Rendering is not connected.</p>';toast('Export checklist prepared.')});
@@ -244,12 +268,25 @@ renderProjects();
  if(!prompt||!preview)return;
  function brief(){return {product:"UDOKS Animation Platform",mode:"text-to-video",prompt:prompt.value.trim(),negative_prompt:negative.value.trim(),visual_style:style.value,camera_movement:camera.value,duration_seconds:Number(duration.value),aspect_ratio:ratio.value,branding:brand.value.trim(),provider_status:"not_connected",created_at:new Date().toISOString()}}
  function show(){const b=brief();preview.textContent="PROMPT\n"+(b.prompt||"(Add a prompt describing your shot.)")+"\n\nAVOID\n"+(b.negative_prompt||"(Not specified)")+"\n\nSTYLE: "+b.visual_style+"\nCAMERA: "+b.camera_movement+"\nDURATION: "+b.duration_seconds+" seconds\nASPECT RATIO: "+b.aspect_ratio+"\nBRANDING: "+(b.branding||"None") +"\n\nSTATUS: Prepared locally — not sent to an AI provider.";return b}
- $id('tvPrepare').addEventListener('click',()=>{if(!prompt.value.trim()){status.textContent='Add a video prompt first.';prompt.focus();return}show();status.textContent='Generation brief prepared. Real AI generation is unavailable until a provider backend is connected.'});
+ $id('tvPrepare').addEventListener('click',()=>{if(!prompt.value.trim()){status.textContent='Add a video prompt first.';prompt.focus();return}show();status.textContent='Generation brief prepared. Save it to your private queue when ready.'});
+ $id('tvQueue').addEventListener('click',async()=>{
+   if(!prompt.value.trim()){status.textContent='Add a video prompt before saving a request.';prompt.focus();return}
+   const b=show();
+   const requestPrompt=[b.prompt,'Visual style: '+b.visual_style,'Camera: '+b.camera_movement,'Duration: '+b.duration_seconds+' seconds','Aspect ratio: '+b.aspect_ratio,b.branding?'Branding: '+b.branding:'',b.negative_prompt?'Avoid: '+b.negative_prompt:''].filter(Boolean).join('\\n');
+   if(requestPrompt.length>12000){status.textContent='This request is too long to save. Shorten the prompt or optional notes and try again.';return}
+   const button=$id('tvQueue');button.disabled=true;
+   try{
+     const result=await window.udoksApi('/api/jobs',{method:'POST',body:{kind:'text-to-video',prompt:requestPrompt,provider:'unconfigured'}});
+     status.textContent='Saved to your private generation queue ('+(result.job?.status||'queued')+'). No video has started; a provider worker is not connected.';
+     await loadJobs();
+   }catch(error){status.textContent='Could not save this request: '+(error.message||'data service unavailable')}
+   finally{button.disabled=false}
+ });
  [prompt,negative,style,camera,duration,ratio,brand].forEach(el=>el.addEventListener('input',()=>{if(prompt.value.trim())show()}));
  $id('tvCopy').addEventListener('click',async()=>{const b=show();const text=[b.prompt,'Visual style: '+b.visual_style,'Camera: '+b.camera_movement,'Duration: '+b.duration_seconds+' seconds','Aspect ratio: '+b.aspect_ratio,b.branding?'Branding: '+b.branding:'','Avoid: '+b.negative_prompt].filter(Boolean).join('\n');try{await navigator.clipboard.writeText(text);status.textContent='Prompt copied. Paste it into your chosen text-to-video service.'}catch(e){status.textContent='Prompt assembled in the preview. Select and copy it manually.'}});
  $id('tvDownload').addEventListener('click',()=>{const b=show(),blob=new Blob([JSON.stringify(b,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='udoks-text-to-video-brief.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);status.textContent='Generation brief exported as JSON. No video was generated.'});
 })();
-\n
+
 /* Music video pre-production planner: local-only track metadata, shot list, prompt and JSON exports */
 (()=> {
  const $=id=>document.getElementById(id),timeline=$('mvTimeline'),status=$('mvStatus');

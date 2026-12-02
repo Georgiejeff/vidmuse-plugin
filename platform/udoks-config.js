@@ -1,8 +1,8 @@
-// Configure with your Supabase project URL, public anon key and data API URL.
-// This file is intentionally committed with placeholders only.
-// Do not put service-role keys, AI provider keys, or other secrets here.
+// Configure with public Supabase values and public API origins only.
+// Never put service-role keys or AI provider secrets in this browser file.
 window.UDOKS_CONFIG = {
   supabaseUrl: "",
   supabaseAnonKey: "",
-  dataApiUrl: ""
+  dataApiUrl: "",
+  companionApiUrl: ""
 };

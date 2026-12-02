@@ -93,6 +93,7 @@ test('Supabase trigger functions use valid dollar quoting and a hardened search 
   assert.match(schema, /revoke all on table public\.profiles, public\.projects, public\.generation_jobs from anon, authenticated, public;/i);
   assert.match(schema, /revoke usage on schema public from anon, public;/i);
   assert.match(schema, /grant usage on schema public to authenticated, service_role;/i);
+  assert.match(schema, /grant select on table public\\.profiles, public\\.projects, public\\.generation_jobs to service_role;/i);
   assert.match(schema, /revoke all on function public\.ensure_generation_job_project_owner\(\) from public, anon, authenticated;/i);
   assert.match(schema, /revoke all on function public\.handle_new_user\(\) from public, anon, authenticated;/i);
   assert.match(schema, /grant select on table public\.profiles to authenticated;/i);

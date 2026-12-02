@@ -62,6 +62,7 @@ test('public auth profile lookup validates its API origin and refuses redirects 
   assert.match(auth, /!target\.username && !target\.password && secureOrigin/);
   assert.match(auth, /credentials:\s*'omit'/);
   assert.match(auth, /redirect:\s*'error'/);
+  assert.match(auth, /accountNotice\('The studio was closed, but local session clearing could not be confirmed/);
 });
 
 

@@ -57,7 +57,7 @@ Set these Render environment variables:
 - `SUPABASE_SERVICE_ROLE_KEY` — optional private server secret; required only if you enable the admin overview. It is used only after the caller is authenticated and confirmed as an admin.
 - `FRONTEND_ORIGIN` — exact frontend origin, for example `https://YOUR-FRONTEND-HOST`.
 
-Normal profile, project, and job reads/writes use the user's bearer token plus the anon key, so Supabase RLS policies apply. The API also filters records by the authenticated user ID. The service-role key bypasses RLS by design and must never be used for ordinary user operations or exposed to the browser.
+Normal profile, project, and job reads/writes use the user's bearer token plus the anon key, so Supabase RLS policies apply. The API also filters records by the authenticated user ID. The service-role key bypasses RLS by design and must never be used for ordinary user operations or exposed to the browser. The schema grants it read access to these application tables for the optional admin overview; ordinary creator reads and writes continue to use the caller's token.
 
 ## 4. Configure the Udok companion API
 

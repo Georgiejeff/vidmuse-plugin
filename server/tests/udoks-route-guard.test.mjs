@@ -96,6 +96,7 @@ test('Supabase trigger functions use valid dollar quoting and a hardened search 
   assert.match(schema, /grant select on table public\.profiles, public\.projects, public\.generation_jobs to service_role;/i);
   assert.match(schema, /revoke all on function public\.ensure_generation_job_project_owner\(\) from public, anon, authenticated;/i);
   assert.match(schema, /revoke all on function public\.handle_new_user\(\) from public, anon, authenticated;/i);
+  assert.match(schema, /revoke all on function public\.set_updated_at\(\) from public, anon, authenticated;/i);
   assert.match(schema, /grant select on table public\.profiles to authenticated;/i);
   assert.match(schema, /grant select, insert, update, delete on table public\.projects to authenticated;/i);
   assert.match(schema, /grant select, insert on table public\.generation_jobs to authenticated;/i);
@@ -303,4 +304,16 @@ test('visibility revalidation failure fails closed and returns to auth', async (
   const target = new URL(harness.redirects[0]);
   assert.equal(target.pathname, '/platform/auth.html');
   assert.equal(target.searchParams.get('reason'), 'session-expired');
+});
+
+test('failed global and local sign-out still exits the private studio route', async () => {
+  const harness = await createGuardHarness({ signOutResults: [
+    { error: new Error('network unavailable') },
+    { error: new Error('local storage unavailable') }
+  ] });
+  await harness.window.udoksSignOut();
+  assert.equal(harness.signOutCalls.length, 2);
+  const target = new URL(harness.redirects[0]);
+  assert.equal(target.pathname, '/platform/auth.html');
+  assert.equal(target.searchParams.get('reason'), 'signout-incomplete');
 });

@@ -15,6 +15,7 @@ Mobile-friendly creative workspace for UD🏀KA / YSL ENT music-video pre-produc
 
 ## What is not implemented yet
 
+- Import Studio uses browser IndexedDB and localStorage; its project library is local to the current browser/device and does not sync across devices or accounts. Clearing site data can remove locally stored assets.
 - No AI video generation provider is connected. Text-to-video and music-video scene tools prepare prompts/briefs only; they do not submit jobs to an AI model.
 - No automatic beat detection or lyric alignment. Music-video shot timings are estimated from total song duration, not analyzed against the waveform or BPM.
 - **Cut Studio** assembles imported clips in order with hard cuts, a single song track, and simple title/credit overlays, and can export WebM where supported. It does not yet offer beat/lyric sync, transitions, multi-track audio, captions, MP4 export, or cloud storage for source media.
